@@ -715,6 +715,10 @@
       return Date.now() >= PDF_DOWNLOAD_UNLOCK_MS;
     }
 
+    const STREAM_VAULT_PDF_ENDPOINT = 'https://us-central1-dmdg-live.cloudfunctions.net/streamVaultPdf';
+    const DOWNLOAD_VAULT_PDF_ENDPOINT = 'https://us-central1-dmdg-live.cloudfunctions.net/downloadVaultPdf';
+    const REDEEM_VAULT_CODE_ENDPOINT = 'https://us-central1-dmdg-live.cloudfunctions.net/redeemVaultCode';
+
     const API_BASE = (window.location.port === '8765')
       ? ''
       : (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.protocol === 'file:')
@@ -885,7 +889,7 @@
 
     function hasStaticOriginalUnlock(docId) {
       const t = state.token || '';
-      return t === 'STATIC:PRO' || t === `STATIC:SINGLE:${docId}`;
+      return t === 'STATIC:PRO' || t === `STATIC:SINGLE:${docId}` || (t && !t.startsWith('STATIC:'));
     }
 
     async function fetchPolicy() {
@@ -1071,23 +1075,30 @@
         return;
       }
 
-      const targetUrl = doc.hosted_guarded_url || doc.valid_url;
-      if (!targetUrl) {
-        renderStaticStage(doc);
-        return;
-      }
-
       const wrap = document.getElementById('canvasStageWrap');
       const card = document.getElementById('staticStageCard');
       card.style.display = 'none';
       if (wrap) wrap.style.display = 'inline-block';
 
       try {
-        let pdfDoc = state.staticPdfCache[doc.doc_id];
+        const cacheKey = `${doc.doc_id}:${state.token || 'anon'}:${state.policy && state.policy.is_paid_period ? '2027' : '2026'}`;
+        let pdfDoc = state.staticPdfCache[cacheKey];
         if (!pdfDoc) {
-          const loadingTask = pdfjsLib.getDocument({ url: targetUrl });
+          const headers = { 'X-DMDG-Viewer': 'vault-pdfjs' };
+          if (state.token && !state.token.startsWith('STATIC:')) {
+            headers['X-DMDG-Pass-Token'] = state.token;
+          }
+          const res = await fetch(`${STREAM_VAULT_PDF_ENDPOINT}?docId=${encodeURIComponent(doc.doc_id)}`, {
+            method: 'GET',
+            headers
+          });
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+          const buf = await res.arrayBuffer();
+          const loadingTask = pdfjsLib.getDocument({ data: buf });
           pdfDoc = await loadingTask.promise;
-          state.staticPdfCache[doc.doc_id] = pdfDoc;
+          state.staticPdfCache[cacheKey] = pdfDoc;
         }
 
         doc._actualPages = pdfDoc.numPages;
@@ -1207,24 +1218,30 @@
       const code = document.getElementById(inputId).value.trim();
       if (!code) { showToast('인증 코드를 입력해 주세요.'); return; }
       if (state.isStaticMode) {
-        let token = '';
-        let label = '';
-        if (code === 'dmdg_service') {
-          token = 'STATIC:VIP';
-          label = 'VIP 초대코드 회원';
-        } else {
-          showToast('유효하지 않은 코드입니다. 발급받으신 VIP·수강생 초대코드를 확인해 주세요.');
+        try {
+          const res = await fetch(REDEEM_VAULT_CODE_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.passToken) {
+            showToast(data.detail || '유효하지 않은 코드입니다. 발급받으신 VIP·수강생 초대코드를 확인해 주세요.');
+            return;
+          }
+          state.token = data.passToken;
+          state.tierLabel = data.label || 'VIP 초대코드 회원';
+          localStorage.setItem('dmdg_pdf_token', state.token);
+          localStorage.setItem('dmdg_pdf_tier_label', state.tierLabel);
+          updateAuthUI();
+          closePricingModal();
+          showToast(`인증 완료: ${state.tierLabel}`);
+          await loadCurrentPage();
+          return;
+        } catch (err) {
+          showToast('코드 인증 서버 연결 중 오류가 발생했습니다.');
           return;
         }
-        state.token = token;
-        state.tierLabel = label;
-        localStorage.setItem('dmdg_pdf_token', state.token);
-        localStorage.setItem('dmdg_pdf_tier_label', state.tierLabel);
-        updateAuthUI();
-        closePricingModal();
-        showToast(`인증 완료: ${label}`);
-        await loadCurrentPage();
-        return;
       }
 
       const res = await fetch(`${API_BASE}/api/unlock`, {
@@ -1275,25 +1292,34 @@
       }
       if (!state.activeDoc) return;
       if (state.isStaticMode) {
-        if (variant === 'valid' && state.activeDoc.valid_url) {
-          window.open(state.activeDoc.valid_url, '_blank');
+        if (variant === 'original' && !hasStaticOriginalUnlock(state.activeDoc.doc_id)) {
+          showToast('원본 PDF(*.pdf) 다운로드는 단건 구매 또는 All-Pass/VIP 이용권 회원 전용입니다.');
+          openPricingModal();
           return;
         }
-        if (variant === 'expired' && state.activeDoc.expired_url) {
-          window.open(state.activeDoc.expired_url, '_blank');
-          return;
+        const headers = { 'X-DMDG-Viewer': 'vault-pdfjs' };
+        if (state.token && !state.token.startsWith('STATIC:')) {
+          headers['X-DMDG-Pass-Token'] = state.token;
         }
-        if (variant === 'original') {
-          if (!hasStaticOriginalUnlock(state.activeDoc.doc_id)) {
-            showToast('원본 PDF(*.pdf) 다운로드는 단건 구매 또는 All-Pass 이용권 회원 전용입니다.');
-            openPricingModal();
+        fetch(`${DOWNLOAD_VAULT_PDF_ENDPOINT}?docId=${encodeURIComponent(state.activeDoc.doc_id)}&variant=${encodeURIComponent(variant)}`, {
+          method: 'GET',
+          headers
+        }).then(async (res) => {
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            showToast(err.message || '다운로드 권한이 없거나 제한되었습니다.');
+            if (res.status === 402) openPricingModal();
             return;
           }
-          const targetUrl = state.activeDoc.hosted_guarded_url || state.activeDoc.valid_url;
-          showToast('인증 확인 완료 — 배포용 보안 PDF를 엽니다. (실시간 소셜 DRM은 API 서버 모드 및 12.3 결제 연동 후 지원)');
-          window.open(targetUrl, '_blank');
-          return;
-        }
+          const blob = await res.blob();
+          const dlName = variant === 'original'
+            ? state.activeDoc.filename
+            : `${state.activeDoc.doc_id}_${variant}.pdf`;
+          triggerBlobDownload(blob, dlName);
+        }).catch(() => {
+          showToast('다운로드 요청 중 오류가 발생했습니다.');
+        });
+        return;
       }
 
       const params = new URLSearchParams();

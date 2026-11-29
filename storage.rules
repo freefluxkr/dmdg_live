@@ -25,6 +25,17 @@ service firebase.storage {
       allow read, write: if false;
     }
 
+    // 비공개 PDF Vault / 쇼케이스 / 내부 아카이브 (Cloud Functions 전용 스트리밍)
+    match /vault_pdfs/{allPaths=**} {
+      allow read, write: if false;
+    }
+    match /showcase_pdfs/{allPaths=**} {
+      allow read, write: if false;
+    }
+    match /private_archive/{allPaths=**} {
+      allow read, write: if false;
+    }
+
     // 기타 모든 경로 차단
     match /{allPaths=**} {
       allow read, write: if false;

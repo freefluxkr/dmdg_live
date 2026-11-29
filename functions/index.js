@@ -711,7 +711,15 @@ function verifyBookPassToken(token) {
 const ALLOWED_VIEWER_ORIGINS = new Set([
   "https://books.dmdg-live.com",
   "https://dmdg-books.pages.dev",
-  "https://dmdg-live.com"
+  "https://dmdg-live.com",
+  "https://www.dmdg-live.com",
+  "https://library.dmdg-live.com",
+  "https://dmdg-library.pages.dev",
+  "https://showcase.dmdg-live.com",
+  "https://dmdg-showcase.pages.dev",
+  "https://freefluxkr.github.io",
+  "https://malssam.com",
+  "https://dmdg-malssam.web.app"
 ]);
 
 function isAllowedViewerOrigin(origin) {
@@ -1058,4 +1066,304 @@ exports.redeemBookAccessCode = onCall({
     passToken,
     expiresAt: new Date(expiresAtMs).toISOString()
   };
+});
+
+// ============================================================================
+// 비공개 Firebase Storage PDF 보안 스트리밍 엔드포인트 (Vault + Showcase)
+// - ~2026-12-31 23:59:59 KST: 전용 웹 뷰어 무료 열람 / 파일 다운로드 전면 차단(403)
+// - 2027-01-01 00:00:00 KST~: 유료/인증 회원 본문 제공 및 다운로드 오픈
+// ============================================================================
+
+async function checkVaultOrShowcaseAuth(req, docOrBookId) {
+  const passToken = String(req.headers["x-dmdg-pass-token"] || "").trim();
+  const verifiedPass = verifyBookPassToken(passToken);
+  if (verifiedPass) {
+    return { authorized: true, tier: verifiedPass.tier || "vip", mode: "pass" };
+  }
+
+  const authHeader = String(req.headers.authorization || "");
+  const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i);
+  if (!bearerMatch) {
+    return { authorized: false };
+  }
+
+  try {
+    const decoded = await admin.auth().verifyIdToken(bearerMatch[1].trim());
+    const entitlement = await resolveBookEntitlement({ uid: decoded.uid, token: decoded }, docOrBookId);
+    if (entitlement.hasFullAccess) {
+      return { authorized: true, tier: entitlement.tier, mode: "firebase_auth" };
+    }
+  } catch (_) {}
+
+  return { authorized: false };
+}
+
+function handleViewerCorsPreflight(req, res, methods, allowHeaders) {
+  const origin = req.headers.origin || "";
+  const originAllowed = isAllowedViewerOrigin(origin);
+  res.setHeader("Vary", "Origin");
+
+  if (originAllowed) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Methods", methods);
+    res.setHeader("Access-Control-Allow-Headers", allowHeaders);
+    res.setHeader("Access-Control-Max-Age", "3600");
+  }
+
+  if (req.method === "OPTIONS") {
+    if (!originAllowed) {
+      res.status(403).json({
+        ok: false,
+        code: "ORIGIN_FORBIDDEN",
+        message: "허용된 DMDG 공식 웹 뷰어에서만 접근할 수 있습니다."
+      });
+      return { handled: true, originAllowed };
+    }
+    res.status(204).send("");
+    return { handled: true, originAllowed };
+  }
+
+  return { handled: false, originAllowed };
+}
+
+// 12. PDF Vault 비공개 스트리밍 (~2026-12-31 무료 본문 / 2027~ 미인증 시 valid 샘플만)
+exports.streamVaultPdf = onRequest({
+  timeoutSeconds: 60,
+  memory: "512MiB"
+}, async (req, res) => {
+  const cors = handleViewerCorsPreflight(req, res, "GET, OPTIONS", "Authorization, X-DMDG-Viewer, X-DMDG-Pass-Token");
+  if (cors.handled) return;
+
+  const secFetchDest = String(req.headers["sec-fetch-dest"] || "").toLowerCase();
+  const viewerHeader = String(req.headers["x-dmdg-viewer"] || "");
+  if (req.method !== "GET" || !cors.originAllowed || secFetchDest === "document" || viewerHeader !== "vault-pdfjs") {
+    res.status(403).json({
+      ok: false,
+      code: "ORIGIN_FORBIDDEN",
+      message: "이 문서는 DMDG PDF 보안 열람실 전용 뷰어에서만 열람할 수 있습니다."
+    });
+    return;
+  }
+
+  const docId = String((req.query && req.query.docId) || "").trim();
+  if (!/^[A-Za-z0-9가-힣._-]{3,160}$/.test(docId) || docId.includes("..")) {
+    res.status(400).json({
+      ok: false,
+      code: "INVALID_DOC_ID",
+      message: "유효하지 않은 문서 ID입니다."
+    });
+    return;
+  }
+
+  let variant = "original";
+  if (Date.now() >= BOOK_CUTOVER_MS) {
+    const authRes = await checkVaultOrShowcaseAuth(req, docId);
+    if (!authRes.authorized) {
+      variant = "valid";
+    }
+  }
+
+  const objectPath = `vault_pdfs/${docId}/${variant}.pdf`;
+  try {
+    const file = admin.storage().bucket().file(objectPath);
+    const [pdfBuffer] = await file.download();
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", 'inline; filename="dmdg_vault_document.pdf"');
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    res.setHeader("X-DMDG-Vault-Variant", variant);
+    res.status(200).send(pdfBuffer);
+  } catch (err) {
+    console.error(`streamVaultPdf error (${objectPath}):`, err);
+    res.status(404).json({
+      ok: false,
+      code: "VAULT_PDF_NOT_FOUND",
+      message: "요청한 보안 문서를 찾을 수 없습니다."
+    });
+  }
+});
+
+// 13. PDF Vault 파일 다운로드 게이트 (2027-01-01 이전 전면 403 차단)
+exports.downloadVaultPdf = onRequest({
+  timeoutSeconds: 60,
+  memory: "512MiB"
+}, async (req, res) => {
+  const cors = handleViewerCorsPreflight(req, res, "GET, OPTIONS", "Authorization, X-DMDG-Viewer, X-DMDG-Pass-Token");
+  if (cors.handled) return;
+
+  if (Date.now() < BOOK_CUTOVER_MS) {
+    res.status(403).json({
+      ok: false,
+      code: "PDF_DOWNLOAD_LOCKED_UNTIL_2027",
+      message: "PDF 파일 다운로드는 2027년 1월 1일부터 가능합니다. 2026년 12월 31일까지는 웹 보안 뷰어에서 무료로 열람만 가능합니다."
+    });
+    return;
+  }
+
+  if (req.method !== "GET" || !cors.originAllowed) {
+    res.status(403).json({ ok: false, code: "ORIGIN_FORBIDDEN", message: "허용되지 않은 요청입니다." });
+    return;
+  }
+
+  const docId = String((req.query && req.query.docId) || "").trim();
+  const variant = String((req.query && req.query.variant) || "valid").trim().toLowerCase();
+  if (!/^[A-Za-z0-9가-힣._-]{3,160}$/.test(docId) || docId.includes("..") || !["valid", "expired", "original"].includes(variant)) {
+    res.status(400).json({ ok: false, code: "INVALID_REQUEST", message: "잘못된 요청 파라미터입니다." });
+    return;
+  }
+
+  if (variant === "original") {
+    const authRes = await checkVaultOrShowcaseAuth(req, docId);
+    if (!authRes.authorized) {
+      res.status(402).json({
+        ok: false,
+        code: "ORIGINAL_DOWNLOAD_REQUIRES_PAID",
+        message: "원본 PDF 다운로드는 단건 소장 또는 All-Pass/VIP 인증 회원 전용입니다."
+      });
+      return;
+    }
+  }
+
+  const objectPath = `vault_pdfs/${docId}/${variant}.pdf`;
+  try {
+    const file = admin.storage().bucket().file(objectPath);
+    const [pdfBuffer] = await file.download();
+    const encoded = encodeURIComponent(`${docId}_${variant}.pdf`);
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="dmdg_${variant}.pdf"; filename*=UTF-8''${encoded}`);
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.status(200).send(pdfBuffer);
+  } catch (err) {
+    console.error(`downloadVaultPdf error (${objectPath}):`, err);
+    res.status(404).json({ ok: false, code: "PDF_NOT_FOUND", message: "파일을 찾을 수 없습니다." });
+  }
+});
+
+// 14. PDF Vault 정적 모드용 VIP/초대코드 인증 (HTTP POST)
+exports.redeemVaultCode = onRequest({
+  timeoutSeconds: 30,
+  memory: "256MiB"
+}, async (req, res) => {
+  const cors = handleViewerCorsPreflight(req, res, "POST, OPTIONS", "Content-Type, Authorization");
+  if (cors.handled) return;
+
+  if (req.method !== "POST" || !cors.originAllowed) {
+    res.status(403).json({ ok: false, code: "ORIGIN_FORBIDDEN", message: "허용되지 않은 요청입니다." });
+    return;
+  }
+
+  const code = String((req.body && req.body.code) || "").trim();
+  if (!code) {
+    res.status(400).json({ ok: false, detail: "인증 코드를 입력해 주세요." });
+    return;
+  }
+
+  let passTier = "vip";
+  if (!VALID_VIP_CODES.has(code)) {
+    const codeDoc = await admin.firestore().collection("book_invite_codes").doc(code).get();
+    if (!codeDoc.exists) {
+      res.status(403).json({ ok: false, detail: "유효하지 않은 초대코드입니다." });
+      return;
+    }
+    const codeData = codeDoc.data() || {};
+    if (codeData.active === false) {
+      res.status(403).json({ ok: false, detail: "비활성화된 초대코드입니다." });
+      return;
+    }
+    if (codeData.expiresAt) {
+      const expMs = parseTimestampMs(codeData.expiresAt, 0);
+      if (expMs && Date.now() > expMs) {
+        res.status(403).json({ ok: false, detail: "만료된 초대코드입니다." });
+        return;
+      }
+    }
+    if (codeData.tier) passTier = String(codeData.tier);
+  }
+
+  const expiresAtMs = Date.now() + 7 * 24 * 60 * 60 * 1000;
+  const tierLabel = "VIP 초대코드 회원";
+  const passToken = signBookPassToken({
+    tier: passTier,
+    tierLabel,
+    code,
+    exp: expiresAtMs
+  });
+
+  res.status(200).json({
+    ok: true,
+    tier: passTier,
+    label: tierLabel,
+    passToken,
+    expiresAt: new Date(expiresAtMs).toISOString()
+  });
+});
+
+// 15. 아카데미 학생 쇼케이스 PDF 비공개 스트리밍
+exports.streamShowcasePdf = onRequest({
+  timeoutSeconds: 60,
+  memory: "512MiB"
+}, async (req, res) => {
+  const cors = handleViewerCorsPreflight(req, res, "GET, OPTIONS", "Authorization, X-DMDG-Viewer, X-DMDG-Pass-Token");
+  if (cors.handled) return;
+
+  const secFetchDest = String(req.headers["sec-fetch-dest"] || "").toLowerCase();
+  const viewerHeader = String(req.headers["x-dmdg-viewer"] || "");
+  if (req.method !== "GET" || !cors.originAllowed || secFetchDest === "document" || viewerHeader !== "showcase-pdfjs") {
+    res.status(403).json({
+      ok: false,
+      code: "ORIGIN_FORBIDDEN",
+      message: "이 자료는 DMDG 아카데미 쇼케이스 전용 뷰어에서만 열람할 수 있습니다."
+    });
+    return;
+  }
+
+  let cleanPath = String((req.query && req.query.path) || "").trim();
+  cleanPath = cleanPath.replace(/^(\.\.\/)+/, "").replace(/^\.\//, "").replace(/^\/+/, "");
+  if (
+    !cleanPath.startsWith("assets/files/") ||
+    !cleanPath.toLowerCase().endsWith(".pdf") ||
+    cleanPath.includes("..") ||
+    cleanPath.includes("\\") ||
+    cleanPath.includes("\0")
+  ) {
+    res.status(400).json({
+      ok: false,
+      code: "INVALID_SHOWCASE_PATH",
+      message: "허용되지 않은 쇼케이스 PDF 경로입니다."
+    });
+    return;
+  }
+
+  if (Date.now() >= BOOK_CUTOVER_MS) {
+    const authRes = await checkVaultOrShowcaseAuth(req, cleanPath);
+    if (!authRes.authorized) {
+      res.status(403).json({
+        ok: false,
+        code: "CUTOVER_REQUIRED",
+        message: "2026-12-31 무료 열람 기간이 종료되었습니다. 2027-01-01부터 인증 회원 전용으로 열람할 수 있습니다."
+      });
+      return;
+    }
+  }
+
+  const objectPath = `showcase_pdfs/${cleanPath}`;
+  try {
+    const file = admin.storage().bucket().file(objectPath);
+    const [pdfBuffer] = await file.download();
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", 'inline; filename="dmdg_showcase_document.pdf"');
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    res.status(200).send(pdfBuffer);
+  } catch (err) {
+    console.error(`streamShowcasePdf error (${objectPath}):`, err);
+    res.status(404).json({
+      ok: false,
+      code: "SHOWCASE_PDF_NOT_FOUND",
+      message: "요청한 쇼케이스 PDF를 찾을 수 없습니다."
+    });
+  }
 });
