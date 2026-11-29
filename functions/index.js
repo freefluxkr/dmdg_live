@@ -562,11 +562,20 @@ exports.lookupExamResultsByEmail = onCall({
   };
 });
 
+const BOOK_CUTOVER_ISO = "2027-01-01T00:00:00+09:00";
+const BOOK_CUTOVER_MS = Date.parse(BOOK_CUTOVER_ISO);
+
 // 8. A.C.E.S PDF 성적표 및 유료 전자책 15분 만료 보안 다운로드 URL 발급 (onCall)
 exports.issueSecureReportUrl = onCall({
   timeoutSeconds: 30,
   memory: "256MiB"
 }, async (request) => {
+  if (Date.now() < BOOK_CUTOVER_MS) {
+    throw new HttpsError(
+      "failed-precondition",
+      "PDF 파일 다운로드는 2027년 1월 1일부터 가능합니다. 2026년 12월 31일까지는 웹 보안 뷰어에서 무료로 열람만 가능합니다."
+    );
+  }
   if (!request.auth || !request.auth.uid) {
     throw new HttpsError("unauthenticated", "보안 다운로드 링크 발급을 위해 로그인이 필요합니다.");
   }
@@ -647,9 +656,6 @@ exports.issueSecureReportUrl = onCall({
 // - ~2026-12-31 23:59:59 KST: 내장 PDF.js 스트리밍 (방안 C)
 // - 2027-01-01 00:00:00 KST~: 회원/인증 전용 웹 리더 자동 전환 (방안 B)
 // ============================================================================
-
-const BOOK_CUTOVER_ISO = "2027-01-01T00:00:00+09:00";
-const BOOK_CUTOVER_MS = Date.parse(BOOK_CUTOVER_ISO);
 
 const ALLOWED_BOOK_IDS = new Set([
   "22216", "22215", "22192", "22085", "22015", "21989", "21988", "21982", "21972",
@@ -906,6 +912,7 @@ exports.streamBookPdf = onRequest({
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", `inline; filename="dmdg_book_${bookId}.pdf"`);
     res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Robots-Tag", "noindex, nofollow");
     res.status(200).send(pdfBuffer);
   } catch (err) {

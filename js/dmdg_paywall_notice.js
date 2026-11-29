@@ -285,7 +285,7 @@
               <span class="dmdg-pw-card-price">0원</span>
             </div>
             <div class="dmdg-pw-card-desc">
-              • <strong>~2026.12.31</strong>: 웹 뷰어 전체 열람 + 유효 샘플 다운로드<br>
+              • <strong>~2026.12.31</strong>: 웹 보안 뷰어 전체 무료 열람 전용 (PDF 다운로드 2027.01.01 오픈)<br>
               • <strong>2027.01.01~</strong>: 각 자료 앞부분(1~3p / 2섹션) 미리보기
             </div>
           </div>

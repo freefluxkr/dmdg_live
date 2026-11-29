@@ -7,6 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="./js/dmdg_security.js"></script>
   <style>
     :root {
       --bg-dark: #0b1936;
@@ -366,12 +368,47 @@
       background: rgba(3, 7, 18, 0.55);
       position: relative;
     }
+    .canvas-stage-wrap {
+      position: relative;
+      display: inline-block;
+    }
     #pdfCanvas {
       max-width: 100%;
       border-radius: 8px;
       box-shadow: 0 20px 55px rgba(0, 0, 0, 0.55);
       background: #fff;
       pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .vault-wm-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      align-items: center;
+      opacity: 0.16;
+      z-index: 5;
+    }
+    .vault-wm-text {
+      transform: rotate(-24deg);
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: #0f172a;
+      white-space: nowrap;
+      letter-spacing: 0.05em;
+    }
+    .dl-btn.locked-2027 {
+      opacity: 0.52;
+      background: rgba(100, 116, 139, 0.22);
+      border-color: rgba(148, 163, 184, 0.38);
+      color: #cbd5e1;
+      cursor: not-allowed;
     }
 
     /* Paywall Overlay */
@@ -552,7 +589,7 @@
         <div class="brand-badge">PDF</div>
         <div>
           <div class="brand-title">DMDG 보안 열람실 &amp; 3종 PDF 패키지 허브</div>
-          <div class="brand-sub">웹 화면: 보안 스트리밍 뷰어 (Option ①) · 다운로드: 목차전용 유효/만료 &amp; 유료 원본 (Option ②)</div>
+          <div class="brand-sub">~2026.12.31 웹 화면 보안 스트리밍 무료 열람 전용 · PDF 파일 다운로드는 2027.01.01부터 오픈</div>
         </div>
       </div>
 
@@ -598,8 +635,11 @@
           <div id="tocList"></div>
         </div>
 
-        <div class="canvas-scroll" id="canvasScroll">
-          <canvas id="pdfCanvas"></canvas>
+        <div class="canvas-scroll" id="canvasScroll" oncontextmenu="return false;" ondragstart="return false;">
+          <div class="canvas-stage-wrap" id="canvasStageWrap">
+            <canvas id="pdfCanvas"></canvas>
+            <div class="vault-wm-layer" id="vaultWatermarkLayer"></div>
+          </div>
           <div id="staticStageCard" style="display:none; width:100%; max-width:780px; background:rgba(15,26,52,0.92); border:1px solid rgba(56,189,248,0.35); border-radius:16px; padding:1.4rem; color:#f8fafc;"></div>
         </div>
 
@@ -624,14 +664,14 @@
       </div>
 
       <!-- Option 2: 3-Tier Offline Package Downloads -->
-      <div class="download-bar">
-        <div class="dl-note">
-          <strong>오프라인 3종 다운로드:</strong> 유효/만료 샘플은 유출 방지를 위해 <strong>목차만</strong> 포함됩니다.
+      <div class="download-bar" id="downloadBar">
+        <div class="dl-note" id="dlNoteText">
+          <strong>🔒 오프라인 다운로드 정책:</strong> 2026.12.31까지는 웹 보안 뷰어 무료 열람만 가능하며, <strong>PDF 파일 다운로드는 2027.01.01부터</strong> 오픈됩니다.
         </div>
         <div class="dl-actions">
-          <button class="dl-btn dl-valid" onclick="downloadVariant('valid')">① 유효 샘플 (~2026-12-31 · 목차전용)</button>
-          <button class="dl-btn dl-expired" onclick="downloadVariant('expired')">② 만료 샘플 (초대코드 잠금 · 목차전용)</button>
-          <button class="dl-btn dl-original" onclick="downloadVariant('original')">③ 원본 PDF (*.pdf · 유료전용)</button>
+          <button class="dl-btn dl-valid" id="btnDlValid" onclick="downloadVariant('valid')">① 유효 샘플 (2027.01.01 오픈)</button>
+          <button class="dl-btn dl-expired" id="btnDlExpired" onclick="downloadVariant('expired')">② 만료 샘플 (2027.01.01 오픈)</button>
+          <button class="dl-btn dl-original" id="btnDlOriginal" onclick="downloadVariant('original')">③ 원본 PDF (2027.01.01 유료 오픈)</button>
         </div>
       </div>
     </section>
@@ -666,6 +706,15 @@
   <div class="toast" id="toast"></div>
 
   <script>
+    if (typeof pdfjsLib !== 'undefined') {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const PDF_DOWNLOAD_UNLOCK_MS = Date.parse('2027-01-01T00:00:00+09:00');
+    function isPdfDownloadUnlocked() {
+      return Date.now() >= PDF_DOWNLOAD_UNLOCK_MS;
+    }
+
     const API_BASE = (window.location.port === '8765')
       ? ''
       : (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.protocol === 'file:')
@@ -682,6 +731,8 @@
       zoom: 1.4,
       simulateDate: '',
       isStaticMode: false,
+      staticPdfCache: {},
+      staticRenderTask: null,
       token: localStorage.getItem('dmdg_pdf_token') || '',
       tierLabel: localStorage.getItem('dmdg_pdf_tier_label') || '',
     };
@@ -691,10 +742,10 @@
         id: 'free',
         name: 'Free (무료)',
         price_label: '0원',
-        badge: '2026.12.31까지 전체 공개',
+        badge: '2026.12.31까지 웹 무료 열람',
         features: [
-          '2026.12.31 23:59까지 웹 뷰어 전체 무료 열람',
-          '유효 샘플 PDF (목차 전용) 다운로드',
+          '2026.12.31 23:59까지 웹 보안 뷰어 전체 무료 열람 전용',
+          'PDF 파일 다운로드는 2027.01.01부터 오픈',
           '2027.01.01부터 자료별 앞 1~3페이지 미리보기'
         ]
       },
@@ -763,7 +814,7 @@
     document.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && ['s', 'p'].includes(e.key.toLowerCase())) {
         e.preventDefault();
-        showToast('보안 뷰어에서는 저장 및 인쇄가 제한됩니다. 하단 3종 다운로드를 이용해 주세요.');
+        showToast('보안 뷰어에서는 저장 및 인쇄가 제한됩니다. PDF 파일 다운로드는 2027.01.01부터 가능합니다.');
       }
     });
 
@@ -775,7 +826,49 @@
       window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3600);
     }
 
+    function updateDownloadLockUI() {
+      const unlocked = isPdfDownloadUnlocked();
+      const noteEl = document.getElementById('dlNoteText');
+      const bValid = document.getElementById('btnDlValid');
+      const bExp = document.getElementById('btnDlExpired');
+      const bOrig = document.getElementById('btnDlOriginal');
+      if (!unlocked) {
+        if (noteEl) {
+          noteEl.innerHTML = '<strong>🔒 오프라인 다운로드 잠금 (~2026.12.31):</strong> 올해는 웹 보안 뷰어 무료 열람만 가능하며, <strong>PDF 파일 다운로드는 2027.01.01부터</strong> 오픈됩니다.';
+        }
+        if (bValid) {
+          bValid.classList.add('locked-2027');
+          bValid.textContent = '🔒 ① 유효 샘플 (2027.01.01 오픈)';
+        }
+        if (bExp) {
+          bExp.classList.add('locked-2027');
+          bExp.textContent = '🔒 ② 만료 샘플 (2027.01.01 오픈)';
+        }
+        if (bOrig) {
+          bOrig.classList.add('locked-2027');
+          bOrig.textContent = '🔒 ③ 원본 PDF (2027.01.01 유료 오픈)';
+        }
+      } else {
+        if (noteEl) {
+          noteEl.innerHTML = '<strong>오프라인 3종 다운로드:</strong> 유효/만료 샘플은 유출 방지를 위해 <strong>목차만</strong> 포함됩니다.';
+        }
+        if (bValid) {
+          bValid.classList.remove('locked-2027');
+          bValid.textContent = '① 유효 샘플 (목차전용)';
+        }
+        if (bExp) {
+          bExp.classList.remove('locked-2027');
+          bExp.textContent = '② 만료 샘플 (초대코드 잠금 · 목차전용)';
+        }
+        if (bOrig) {
+          bOrig.classList.remove('locked-2027');
+          bOrig.textContent = '③ 원본 PDF (*.pdf · 유료전용)';
+        }
+      }
+    }
+
     async function init() {
+      updateDownloadLockUI();
       await fetchPolicy();
       await fetchCatalog();
       updateAuthUI();
@@ -905,16 +998,21 @@
       document.getElementById('tocDrawer').classList.toggle('open');
     }
 
+    function getEffectivePageCount(doc) {
+      if (!doc) return 1;
+      return Math.max(1, Number(doc._actualPages || doc.page_count || 1));
+    }
+
     function jumpToPage(p) {
       if (!state.activeDoc) return;
-      state.pageNum = Math.max(1, Math.min(state.activeDoc.page_count, p));
+      state.pageNum = Math.max(1, Math.min(getEffectivePageCount(state.activeDoc), p));
       loadCurrentPage();
     }
 
     function changePage(delta) {
       if (!state.activeDoc) return;
       const next = state.pageNum + delta;
-      if (next < 1 || next > state.activeDoc.page_count) return;
+      if (next < 1 || next > getEffectivePageCount(state.activeDoc)) return;
       state.pageNum = next;
       loadCurrentPage();
     }
@@ -924,18 +1022,24 @@
       loadCurrentPage();
     }
 
-    function renderStaticStage(doc) {
-      const canvas = document.getElementById('pdfCanvas');
+    function renderVaultWatermark() {
+      const wm = document.getElementById('vaultWatermarkLayer');
+      if (!wm) return;
+      const wmText = state.tierLabel
+        ? `DMDG SECURE VIEWER · ${state.tierLabel} · 다운로드 금지`
+        : 'DMDG SECURE VIEWER · ~2026.12.31 무료 열람 전용 · 다운로드 불가';
+      wm.innerHTML = Array.from({ length: 4 }, () => `<div class="vault-wm-text">${escHtml(wmText)}</div>`).join('');
+    }
+
+    function renderStaticStage(doc, loadErrorMsg = '') {
+      const wrap = document.getElementById('canvasStageWrap');
       const card = document.getElementById('staticStageCard');
-      canvas.style.display = 'none';
+      if (wrap) wrap.style.display = 'none';
       card.style.display = 'block';
 
       const statusLabel = state.policy && state.policy.is_paid_period
         ? (hasStaticWebUnlock(doc.doc_id) ? `🔓 인증 열람 (${escHtml(state.tierLabel)})` : '🔒 2027.01.01 유료화 미리보기 (1~3p)')
-        : '🎁 ~2026.12.31 23:59 무료 베타 열람 가능';
-      const hostedBtn = doc.hosted_guarded_url
-        ? `<a href="${escHtml(doc.hosted_guarded_url)}" target="_blank" class="dl-btn dl-valid" style="text-decoration:none;">📄 2026-12-31 만료 잠금 본문 PDF 열기 (Adobe Reader)</a>`
-        : '';
+        : '🎁 ~2026.12.31 23:59 무료 베타 열람 가능 (다운로드 2027.01.01 오픈)';
       const tocRows = (doc.toc || []).map(item => `
         <div onclick="jumpToPage(${item.page})" style="display:flex; justify-content:space-between; gap:10px; padding:6px 8px; border-bottom:1px dashed rgba(255,255,255,0.1); cursor:pointer; font-size:0.82rem; color:#cbd5e1;">
           <span style="padding-left:${(item.level - 1) * 14}px;">${escHtml(item.title)}</span>
@@ -949,28 +1053,93 @@
           <span style="font-size:0.78rem; color:#fde68a; font-weight:700;">단건 소장가 ${doc.single_price_krw.toLocaleString()}원 · 총 ${doc.page_count}p (현재 p.${state.pageNum})</span>
         </div>
         <h3 style="font-size:1.25rem; font-weight:900; color:#fff; margin-bottom:6px;">${escHtml(doc.title)}</h3>
-        <div style="font-size:0.82rem; color:#94a3b8; margin-bottom:14px;">분류: ${escHtml(doc.category)} · 목차 ${doc.toc_count}항목 · 웹 정적 보안 허브 모드</div>
-        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px;">
-          ${hostedBtn}
-          <button type="button" class="dl-btn dl-valid" onclick="downloadVariant('valid')">① 유효 샘플 (~2026-12-31 · 목차전용)</button>
-          <button type="button" class="dl-btn dl-expired" onclick="downloadVariant('expired')">② 만료 샘플 (초대코드 잠금 · 목차전용)</button>
-        </div>
+        <div style="font-size:0.82rem; color:#94a3b8; margin-bottom:12px;">분류: ${escHtml(doc.category)} · 목차 ${doc.toc_count}항목 · 웹 보안 열람 전용</div>
+        ${loadErrorMsg ? `<div style="font-size:0.8rem; color:#fda4af; background:rgba(244,63,94,0.12); border:1px solid rgba(251,113,133,0.35); border-radius:10px; padding:8px 12px; margin-bottom:12px;">${escHtml(loadErrorMsg)}</div>` : ''}
         <div style="background:rgba(2,6,23,0.55); border:1px solid rgba(255,255,255,0.12); border-radius:12px; padding:12px 14px; margin-bottom:14px;">
-          <div style="font-size:0.84rem; font-weight:800; color:#38bdf8; margin-bottom:8px;">📑 전체 목차 (Table of Contents — 본문 유출 방지용 목차 공개)</div>
-          <div style="max-height:260px; overflow-y:auto;">${tocRows || '<div style="color:#94a3b8; font-size:0.8rem;">목차 정보가 없습니다.</div>'}</div>
+          <div style="font-size:0.84rem; font-weight:800; color:#38bdf8; margin-bottom:8px;">📑 전체 목차 (Table of Contents)</div>
+          <div style="max-height:280px; overflow-y:auto;">${tocRows || '<div style="color:#94a3b8; font-size:0.8rem;">목차 정보가 없습니다.</div>'}</div>
         </div>
         <div style="font-size:0.78rem; color:#fde68a; background:rgba(245,158,11,0.1); border:1px solid rgba(251,191,36,0.3); border-radius:10px; padding:10px 12px; line-height:1.55;">
-          <strong>💡 2026.12 → 2027.01 전환 혜택:</strong> 12월 사전 신청 시 <strong>30일 All-Pass 4,900원 얼리버드</strong> · VIP·수강생 전용 초대코드 해금 · 유료 원본 하단 여백 <strong>소셜 DRM 구매자 각인</strong>
+          <strong>🔒 다운로드 제한 안내:</strong> 2026.12.31까지는 웹 보안 뷰어에서 무료로 열람만 가능하며, <strong>PDF 파일 다운로드는 2027.01.01부터</strong> 오픈됩니다.
         </div>
       `;
+    }
+
+    async function renderStaticPdfPage(doc) {
+      if (typeof pdfjsLib === 'undefined' || typeof pdfjsLib.getDocument !== 'function') {
+        renderStaticStage(doc, 'PDF.js 뷰어 모듈을 로드할 수 없어 목차 안내 모드로 표시합니다.');
+        return;
+      }
+
+      const targetUrl = doc.hosted_guarded_url || doc.valid_url;
+      if (!targetUrl) {
+        renderStaticStage(doc);
+        return;
+      }
+
+      const wrap = document.getElementById('canvasStageWrap');
+      const card = document.getElementById('staticStageCard');
+      card.style.display = 'none';
+      if (wrap) wrap.style.display = 'inline-block';
+
+      try {
+        let pdfDoc = state.staticPdfCache[doc.doc_id];
+        if (!pdfDoc) {
+          const loadingTask = pdfjsLib.getDocument({ url: targetUrl });
+          pdfDoc = await loadingTask.promise;
+          state.staticPdfCache[doc.doc_id] = pdfDoc;
+        }
+
+        doc._actualPages = pdfDoc.numPages;
+        const totalPages = getEffectivePageCount(doc);
+        if (state.pageNum > totalPages) state.pageNum = totalPages;
+
+        document.getElementById('pageIndicator').textContent = `${state.pageNum} / ${totalPages}`;
+        document.getElementById('btnPrev').disabled = state.pageNum <= 1;
+        document.getElementById('btnNext').disabled = state.pageNum >= totalPages;
+
+        const page = await pdfDoc.getPage(state.pageNum);
+        const viewport = page.getViewport({ scale: state.zoom });
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        const canvas = document.getElementById('pdfCanvas');
+        canvas.style.display = 'block';
+        const ctx = canvas.getContext('2d');
+        canvas.width = Math.floor(viewport.width * dpr);
+        canvas.height = Math.floor(viewport.height * dpr);
+        canvas.style.width = `${Math.floor(viewport.width)}px`;
+        canvas.style.height = `${Math.floor(viewport.height)}px`;
+
+        if (state.staticRenderTask) {
+          try { state.staticRenderTask.cancel(); } catch (_) {}
+        }
+
+        const renderParams = {
+          canvasContext: ctx,
+          viewport,
+          transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null
+        };
+        // 2026 무료 열람 기간 중 ExpireCover 폼 위젯이 본문을 가리지 않도록 비활성 렌더링
+        if (pdfjsLib.AnnotationMode && typeof pdfjsLib.AnnotationMode.DISABLE !== 'undefined') {
+          renderParams.annotationMode = pdfjsLib.AnnotationMode.DISABLE;
+        }
+        state.staticRenderTask = page.render(renderParams);
+        await state.staticRenderTask.promise;
+        renderVaultWatermark();
+      } catch (err) {
+        if (err && err.name === 'RenderingCancelledException') return;
+        console.warn('Static PDF canvas render fallback:', err);
+        renderStaticStage(doc, '보안 캔버스 렌더링을 불러오지 못해 목차 안내 모드로 표시합니다.');
+      }
     }
 
     async function loadCurrentPage() {
       if (!state.activeDoc) return;
       const doc = state.activeDoc;
-      document.getElementById('pageIndicator').textContent = `${state.pageNum} / ${doc.page_count}`;
+      const totalPages = getEffectivePageCount(doc);
+      document.getElementById('pageIndicator').textContent = `${state.pageNum} / ${totalPages}`;
       document.getElementById('btnPrev').disabled = state.pageNum <= 1;
-      document.getElementById('btnNext').disabled = state.pageNum >= doc.page_count;
+      document.getElementById('btnNext').disabled = state.pageNum >= totalPages;
 
       const paywall = document.getElementById('paywallOverlay');
       if (state.isStaticMode) {
@@ -981,12 +1150,15 @@
           return;
         }
         paywall.classList.remove('open');
-        renderStaticStage(doc);
+        await renderStaticPdfPage(doc);
         return;
       }
 
       document.getElementById('staticStageCard').style.display = 'none';
+      const wrap = document.getElementById('canvasStageWrap');
+      if (wrap) wrap.style.display = 'inline-block';
       document.getElementById('pdfCanvas').style.display = 'block';
+      renderVaultWatermark();
 
       const params = new URLSearchParams({ zoom: String(state.zoom) });
       if (state.simulateDate) params.set('simulate_date', state.simulateDate);
@@ -1097,6 +1269,10 @@
     }
 
     function downloadVariant(variant) {
+      if (!isPdfDownloadUnlocked()) {
+        showToast('🔒 PDF 파일 다운로드는 2027년 1월 1일부터 가능합니다. 올해(2026.12.31까지)는 웹 보안 뷰어에서 무료로 열람만 가능합니다.');
+        return;
+      }
       if (!state.activeDoc) return;
       if (state.isStaticMode) {
         if (variant === 'valid' && state.activeDoc.valid_url) {

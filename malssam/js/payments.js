@@ -193,7 +193,14 @@ function closeReportModal() {
 }
 
 // B2B 세대 소통 가이드북 & 사내 지출결의서 인쇄/PDF 엔진
+const MALSSAM_PDF_UNLOCK_MS = Date.parse('2027-01-01T00:00:00+09:00');
 function downloadRealReportPDF() {
+  if (Date.now() < MALSSAM_PDF_UNLOCK_MS) {
+    const msg = '🔒 PDF 리포트 다운로드(인쇄 저장)는 2027년 1월 1일부터 가능합니다.\n올해(2026.12.31까지)는 웹 화면에서 무료로 열람만 가능합니다.';
+    if (typeof showToast === 'function') showToast(msg);
+    alert(msg);
+    return;
+  }
   const info = getTierInfo();
   const provider = document.getElementById('receiptProvider').innerText || "카카오페이";
   const txId = document.getElementById('receiptTxId').innerText || "TX-2026-OK";

@@ -6,6 +6,14 @@
  * - 합본 패키지: 1,300원
  */
 (function() {
+  const PDF_DOWNLOAD_UNLOCK_MS = Date.parse('2027-01-01T00:00:00+09:00');
+  function isPdfDownloadAllowed() {
+    return Date.now() >= PDF_DOWNLOAD_UNLOCK_MS;
+  }
+  function getPdfLockAlertMsg() {
+    return '🔒 PDF 파일 다운로드는 2027년 1월 1일부터 가능합니다.\n2026년 12월 31일까지는 웹 페이지에서 무료로 열람만 하실 수 있습니다.';
+  }
+
   window.DMDG_Payment = {
     currentBook: null,
     selectedOption: 'audio', // 'pdf' | 'audio' | 'bundle'
@@ -30,11 +38,11 @@
               <div class="dmdg-pay-opt-info">
                 <i class="fa-solid fa-file-pdf dmdg-pay-opt-icon"></i>
                 <div class="dmdg-pay-opt-text">
-                  <strong>공식 단행본 e-Book (.PDF)</strong>
-                  <span>전 챕터 수록 + 고해상도 활자 조판</span>
+                  <strong>공식 단행본 e-Book (.PDF)${isPdfDownloadAllowed() ? '' : ' — 🔒 2027.01.01 오픈'}</strong>
+                  <span>${isPdfDownloadAllowed() ? '전 챕터 수록 + 고해상도 활자 조판' : '올해(~2026.12.31)는 웹 무료 열람만 가능 · 다운로드는 내년부터'}</span>
                 </div>
               </div>
-              <div class="dmdg-pay-opt-price">500원</div>
+              <div class="dmdg-pay-opt-price">${isPdfDownloadAllowed() ? '500원' : '2027~'}</div>
             </div>
 
             <!-- 오디오북 옵션 -->
@@ -54,11 +62,11 @@
               <div class="dmdg-pay-opt-info">
                 <i class="fa-solid fa-gift dmdg-pay-opt-icon"></i>
                 <div class="dmdg-pay-opt-text">
-                  <strong>[스페셜 패키지] PDF + 오디오북 합본</strong>
-                  <span>전자책과 오디오북 동시 소장 (200원 특별 할인)</span>
+                  <strong>[스페셜 패키지] PDF + 오디오북 합본${isPdfDownloadAllowed() ? '' : ' — 🔒 2027.01.01 오픈'}</strong>
+                  <span>${isPdfDownloadAllowed() ? '전자책과 오디오북 동시 소장 (200원 특별 할인)' : 'PDF 다운로드가 포함된 합본은 2027.01.01부터 오픈'}</span>
                 </div>
               </div>
-              <div class="dmdg-pay-opt-price">1,300원</div>
+              <div class="dmdg-pay-opt-price">${isPdfDownloadAllowed() ? '1,300원' : '2027~'}</div>
             </div>
           </div>
 
@@ -111,11 +119,11 @@
       });
       const btnText = document.getElementById('dmdg-pay-btn-text');
       if (opt === 'pdf') {
-        btnText.textContent = '500원 결제하고 PDF 다운로드';
+        btnText.textContent = isPdfDownloadAllowed() ? '500원 결제하고 PDF 다운로드' : '🔒 PDF 다운로드는 2027.01.01부터 가능';
       } else if (opt === 'audio') {
         btnText.textContent = '1,000원 결제하고 오디오북 다운로드';
       } else {
-        btnText.textContent = '1,300원 결제하고 합본 다운로드';
+        btnText.textContent = isPdfDownloadAllowed() ? '1,300원 결제하고 합본 다운로드' : '🔒 PDF 포함 합본은 2027.01.01부터 가능';
       }
     },
 
@@ -129,6 +137,10 @@
     processPayment() {
       const book = this.currentBook || { id: 'novel_sample', title: 'DMDG 도서' };
       const opt = this.selectedOption;
+      if ((opt === 'pdf' || opt === 'bundle') && !isPdfDownloadAllowed()) {
+        alert(getPdfLockAlertMsg());
+        return;
+      }
       const price = opt === 'pdf' ? 500 : opt === 'audio' ? 1000 : 1300;
       const optName = opt === 'pdf' ? 'e-Book PDF 단행본' : opt === 'audio' ? '고음질 오디오북 MP3' : 'PDF+오디오북 합본';
 
@@ -159,6 +171,10 @@
     },
 
     triggerPdfDownload(book) {
+      if (!isPdfDownloadAllowed()) {
+        alert(getPdfLockAlertMsg());
+        return;
+      }
       // PDF 다운로드: 인쇄 다이얼로그 + 보이지 않는/인쇄용 워터마크 배너 주입
       if (window.DMDG_Security && typeof window.DMDG_Security.injectPdfWatermarkBanner === 'function') {
         window.DMDG_Security.injectPdfWatermarkBanner(document.body, {

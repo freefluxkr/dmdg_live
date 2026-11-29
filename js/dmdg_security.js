@@ -14,6 +14,16 @@
   const ZW_ZERO = '\u200B';  // bit 0
   const ZW_ONE = '\u200C';   // bit 1
   const ZW_MARK = '\u200D';  // start / end delimiter
+  const PDF_DOWNLOAD_UNLOCK_ISO = '2027-01-01T00:00:00+09:00';
+  const PDF_DOWNLOAD_UNLOCK_MS = Date.parse(PDF_DOWNLOAD_UNLOCK_ISO);
+
+  function isPdfDownloadAllowed(nowMs = Date.now()) {
+    return Number(nowMs) >= PDF_DOWNLOAD_UNLOCK_MS;
+  }
+
+  function getPdfDownloadLockMessage() {
+    return '🔒 PDF 파일 다운로드는 2027년 1월 1일부터 가능합니다.\n2026년 12월 31일까지는 웹 보안 뷰어에서 무료로 열람만 가능합니다.';
+  }
 
   // ---------------------------------------------------------------------------
   // 1. Pure-JS Synchronous SHA-256 & HMAC-SHA256 (file:// & http:// 100% 호환)
@@ -370,6 +380,62 @@
     return res;
   }
 
+  function enforcePdfDownloadLock() {
+    if (isPdfDownloadAllowed()) return false;
+
+    if (typeof document !== 'undefined') {
+      if (!document.getElementById('dmdg-no-print-until-2027') && document.head) {
+        const styleEl = document.createElement('style');
+        styleEl.id = 'dmdg-no-print-until-2027';
+        styleEl.textContent = '@media print { body { display: none !important; } }';
+        document.head.appendChild(styleEl);
+      }
+
+      if (!global.__dmdgPdfLockListenersAttached) {
+        global.__dmdgPdfLockListenersAttached = true;
+
+        document.addEventListener('click', (e) => {
+          if (isPdfDownloadAllowed()) return;
+          const anchor = e.target && typeof e.target.closest === 'function' ? e.target.closest('a') : null;
+          if (!anchor) return;
+          const href = anchor.getAttribute('href') || '';
+          const dlAttr = anchor.getAttribute('download') || '';
+          if (/\.pdf(\?|#|$)/i.test(href) || /\.pdf$/i.test(dlAttr)) {
+            e.preventDefault();
+            e.stopPropagation();
+            recordSecurityEvent({ type: 'PDF_DOWNLOAD_BLOCKED_UNTIL_2027', href });
+            alert(getPdfDownloadLockMessage());
+          }
+        }, true);
+
+        document.addEventListener('keydown', (e) => {
+          if (isPdfDownloadAllowed()) return;
+          if ((e.ctrlKey || e.metaKey) && ['s', 'p'].includes((e.key || '').toLowerCase())) {
+            e.preventDefault();
+            e.stopPropagation();
+            recordSecurityEvent({ type: 'PDF_SHORTCUT_BLOCKED_UNTIL_2027', key: e.key });
+            alert(getPdfDownloadLockMessage());
+          }
+        }, true);
+      }
+    }
+
+    if (typeof global.print === 'function' && !global.__dmdgPrintWrapped) {
+      const origPrint = global.print.bind(global);
+      global.__dmdgPrintWrapped = true;
+      global.print = function () {
+        if (!isPdfDownloadAllowed()) {
+          recordSecurityEvent({ type: 'PDF_PRINT_BLOCKED_UNTIL_2027' });
+          alert(getPdfDownloadLockMessage());
+          return;
+        }
+        return origPrint();
+      };
+    }
+
+    return true;
+  }
+
   const api = {
     getViewerId,
     hmacSha256Hex,
@@ -383,6 +449,9 @@
     buildWatermarkedTextBlob,
     injectPdfWatermarkBanner,
     checkCurrentPageTokenGate,
+    isPdfDownloadAllowed,
+    getPdfDownloadLockMessage,
+    enforcePdfDownloadLock,
     getAuditLogs: () => JSON.parse(localStorage.getItem('dmdg_security_audit_logs') || '[]')
   };
 
@@ -392,6 +461,7 @@
     document.addEventListener('DOMContentLoaded', () => {
       checkCurrentPageTokenGate();
       attachCopyWatermark('body', { mode: 'subscription' });
+      enforcePdfDownloadLock();
     });
   }
 })(typeof window !== 'undefined' ? window : globalThis);

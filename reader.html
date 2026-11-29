@@ -367,6 +367,9 @@
       display: block;
       max-width: 100%;
       height: auto;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
     }
     .watermark-layer {
       position: absolute;
@@ -643,7 +646,7 @@
     }
   </style>
 </head>
-<body>
+<body oncontextmenu="return false;" ondragstart="return false;">
 
   <div class="policy-bar" id="policyBar">
     <span class="policy-pill" id="policyPill">로딩 중...</span>
@@ -779,7 +782,7 @@
     document.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && ['s', 'p'].includes(e.key.toLowerCase())) {
         e.preventDefault();
-        showToast('books.dmdg-live.com 보안 열람실에서는 저장 및 인쇄가 제한됩니다.');
+        showToast('books.dmdg-live.com 보안 열람실에서는 저장 및 인쇄가 제한됩니다. (PDF 다운로드는 2027.01.01부터 가능)');
       }
       if (state.mode === 'pdf' && state.pdfDoc && document.activeElement?.tagName !== 'INPUT') {
         if (e.key === 'ArrowLeft') changePdfPage(-1);
@@ -901,7 +904,7 @@
       } else {
         pill.className = 'policy-pill';
         pill.textContent = `🎁 ~2026.12.31 무료 열람 (D-${state.policy.daysUntilCutover})`;
-        text.textContent = '현재 내장 PDF 뷰어 무료 열람 기간입니다. 2027-01-01부터 회원/인증 전용 웹 리더로 자동 전환됩니다.';
+        text.textContent = '현재 내장 PDF 뷰어 무료 열람 기간입니다(파일 다운로드 불가 · 2027-01-01부터 다운로드/유료 전환).';
         btnWeb.textContent = '🔐 2027 웹 리더 미리보기';
         btnPdf.style.display = 'inline-flex';
       }
