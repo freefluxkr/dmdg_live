@@ -322,7 +322,15 @@
     .report-doc-title { font-size: 16px; font-weight: 800; color: var(--indigo); }
     .a4-sheet { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; padding: 26px; color: var(--ink-main); font-size: 13px; line-height: 1.6; }
     .a4-section { margin-top: 18px; padding-top: 14px; border-top: 1px solid #E2E8F0; }
-    .a4-claim-block { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 12px 14px; margin-top: 10px; page-break-inside: avoid; }
+    .a4-claim-block { background: #FFFFFF; border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 14px; margin-top: 14px; page-break-inside: avoid; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); }
+    .a4-subbox { border-radius: 9px; padding: 10px 12px; margin-top: 8px; }
+    .a4-subbox:first-child { margin-top: 0; }
+    .a4-box-claim { background: #F1F5F9; border: 1px solid #CBD5E1; border-left: 4px solid #1D2863; color: #0F172A; }
+    .a4-box-evidence { background: #F0F9FF; border: 1px solid #BAE6FD; border-left: 4px solid #0284C7; color: #0F172A; font-size: 12px; }
+    .a4-box-redpen { background: #FFF2EC; border: 1px solid #FDBA74; border-left: 4px solid #E05B09; color: #334155; }
+    .a4-box-rewrite { background: #ECFBF6; border: 1px solid #99E2D2; border-left: 4px solid #268F79; color: #0F172A; }
+    .a4-box-todo { background: #FFFBEB; border: 1px solid #FDE68A; border-left: 4px solid #D97706; color: #334155; font-size: 12px; }
+    .a4-box-q { background: #EEF2FF; border: 1px solid #C7D2FE; border-left: 4px solid #4F46E5; color: #1E293B; font-size: 12px; }
 
     @media print {
       body.pdf-locked-2027 * { display: none !important; }
@@ -1459,7 +1467,7 @@
         { key: "evidence_strength", label: "정량·증빙력" },
         { key: "doc_security", label: "완성도·보안" }
       ];
-      const cx = 170, cy = 140, R = 92;
+      const cx = 220, cy = 145, R = 84;
       const pt = (idx, ratio) => {
         const ang = (-Math.PI / 2) + (idx * (2 * Math.PI / 6));
         return [cx + R * ratio * Math.cos(ang), cy + R * ratio * Math.sin(ang)];
@@ -1476,14 +1484,14 @@
       const polyPts = dataCoords.map((c) => `${c[0].toFixed(1)},${c[1].toFixed(1)}`).join(" ");
       const dots = dataCoords.map((c) => `<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="4" fill="#FFFFFF" stroke="#33A495" stroke-width="2" />`).join("");
       const labels = axes.map((ax, i) => {
-        const [x, y] = pt(i, 1.24);
+        const [x, y] = pt(i, 1.22);
         const anchor = Math.abs(x - cx) < 8 ? "middle" : (x > cx ? "start" : "end");
         const val = Number(radar[ax.key] || 0);
-        return `<text x="${x.toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="${anchor}" fill="#1E293B" font-size="10.5" font-weight="700">${ax.label} (${val})</text>`;
+        return `<text x="${x.toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="${anchor}" fill="#1E293B" font-size="11" font-weight="700">${ax.label} (${val})</text>`;
       }).join("");
 
       return `
-        <svg viewBox="0 0 340 280" width="100%" style="max-width:340px; height:auto; display:block; margin:0 auto;">
+        <svg viewBox="0 0 440 290" width="100%" style="max-width:420px; height:auto; display:block; margin:0 auto;">
           <defs>
             <linearGradient id="hexGrad" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" stop-color="#33A495" stop-opacity="0.32" />
@@ -1510,16 +1518,34 @@
         const fups = (c.follow_up_questions || []).map((q) => `<div>• <strong>Q.</strong> ${escapeHtml(q.question)}</div>`).join("");
         return `
           <div class="a4-claim-block">
-            <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
-              <strong style="color:#1D2863;">[${idx + 1}] ${escapeHtml(c.source_section || "서류 주장")}</strong>
-              <span style="font-weight:800; color:${c.verdict === "verified" ? "#185F56" : c.verdict === "contradiction_suspected" ? "#B91C1C" : "#9A3B03"};">${verdictLabel}</span>
+            <div class="a4-subbox a4-box-claim">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+                <strong style="color:#1D2863; font-size:13.5px;">[${idx + 1}] ${escapeHtml(c.source_section || "서류 주장")}</strong>
+                <span style="font-size:11.5px; font-weight:800; padding:2px 8px; border-radius:999px; background:#FFFFFF; border:1px solid #CBD5E1; color:${c.verdict === "verified" ? "#185F56" : c.verdict === "contradiction_suspected" ? "#B91C1C" : "#9A3B03"};">${verdictLabel}</span>
+              </div>
+              <div style="color:#0F172A;"><strong>원문 주장:</strong> ${escapeHtml(c.original_text)}</div>
             </div>
-            <div style="margin-bottom:6px;"><strong>원문 주장:</strong> ${escapeHtml(c.original_text)}</div>
-            ${evSummary ? `<div style="font-size:12px; color:#334155; margin-bottom:6px;"><strong>GitHub 근거:</strong> ${escapeHtml(evSummary)}</div>` : ""}
-            <div style="color:#B91C1C; margin-bottom:6px;"><strong>🔍 RedPen 지적:</strong> ${escapeHtml(c.critique || "")}</div>
-            <div style="color:#185F56; margin-bottom:6px;"><strong>✏️ 수정 제안:</strong> ${escapeHtml(c.rewrite_guide?.rewritten_claim || "")}</div>
-            ${todos ? `<ul style="padding-left:18px; font-size:12px; color:#334155; margin-bottom:6px;">${todos}</ul>` : ""}
-            ${fups ? `<div style="font-size:12px; color:#0F172A;">${fups}</div>` : ""}
+            ${evSummary ? `<div class="a4-subbox a4-box-evidence"><strong style="color:#0369A1;">💻 GitHub 근거:</strong> ${escapeHtml(evSummary)}</div>` : ""}
+            <div class="a4-subbox a4-box-redpen">
+              <div style="font-weight:800; color:#9A3B03; margin-bottom:3px;">🔍 RedPen 지적</div>
+              <div>${escapeHtml(c.critique || "")}</div>
+            </div>
+            <div class="a4-subbox a4-box-rewrite">
+              <div style="font-weight:800; color:#185F56; margin-bottom:3px;">✏️ 수정 제안</div>
+              <div>${escapeHtml(c.rewrite_guide?.rewritten_claim || "")}</div>
+            </div>
+            ${todos ? `
+              <div class="a4-subbox a4-box-todo">
+                <div style="font-weight:800; color:#92400E; margin-bottom:3px;">🛠️ 보완 체크리스트</div>
+                <ul style="padding-left:18px; margin:0;">${todos}</ul>
+              </div>
+            ` : ""}
+            ${fups ? `
+              <div class="a4-subbox a4-box-q">
+                <div style="font-weight:800; color:#3730A3; margin-bottom:3px;">🎯 예상 압박 면접 질문</div>
+                <div>${fups}</div>
+              </div>
+            ` : ""}
           </div>
         `;
       }).join("");
@@ -1629,6 +1655,7 @@
       const demoKey = qs.get("demo");
       if (demoKey && DEMO_REPORTS[demoKey]) {
         loadDemoPreset(demoKey);
+        if (qs.get("doc") === "1") openReportDocModal();
       } else if (qs.get("nodialog") !== "1") {
         openOnboarding(false);
       }
