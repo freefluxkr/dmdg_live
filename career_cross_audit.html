@@ -192,6 +192,18 @@
     }
     .btn-primary:hover { background: var(--indigo-hover); transform: translateY(-1px); }
     .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-reset {
+      background: rgba(255,255,255,0.16); color: #FFFFFF; border: 1px solid rgba(255,255,255,0.45);
+      font-weight: 700; font-size: 13.5px; padding: 12px 16px; border-radius: 12px;
+      cursor: pointer; transition: 0.15s ease; font-family: inherit;
+    }
+    .btn-reset:hover { background: rgba(255,255,255,0.28); }
+    .btn-reset-report {
+      background: rgba(255,255,255,0.14); color: #FFFFFF; border: 1px solid rgba(255,255,255,0.38);
+      font-weight: 700; font-size: 13px; padding: 11px 15px; border-radius: 10px;
+      cursor: pointer; transition: 0.15s ease; font-family: inherit;
+    }
+    .btn-reset-report:hover { background: rgba(255,255,255,0.26); }
     #statusMsg { margin-top: 12px; font-size: 12.5px; display: none; background: rgba(29, 40, 99, 0.88); color: #FFFFFF; padding: 10px 14px; border-radius: 10px; }
 
     /* ===== Report Workspace — Sunset Orange ===== */
@@ -400,9 +412,7 @@
       <div class="form-grid">
         <div>
           <label for="companyInput">지원 회사명 *</label>
-          <input id="companyInput" list="companyExamples" type="text" oninput="syncExampleChips()" placeholder="예: 도시바 코리아, LG CNS, 삼성SDS, 카카오페이">
-          <datalist id="companyExamples"></datalist>
-          <div id="companyChips" class="chip-row"></div>
+          <input id="companyInput" type="text" oninput="syncExampleChips()" placeholder="지원하시는 기업명을 자유롭게 입력하세요">
         </div>
         <div>
           <label for="departmentInput">지원 부서 / 사업부</label>
@@ -486,7 +496,10 @@
             ② 본 심사관은 실제 기업 인사담당자가 아닌 AI 시뮬레이션 페르소나입니다. ③ 사내 비공개 기밀·특허·비밀번호는 제외했습니다.
           </span>
         </label>
-        <button id="runAuditBtn" type="button" class="btn-primary" onclick="executeCrossAudit()">🔍 3자 교차검증 실행 (3단계 · 보통)</button>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <button type="button" class="btn-reset" onclick="resetAuditWorkspace()">🔄 초기화</button>
+          <button id="runAuditBtn" type="button" class="btn-primary" onclick="executeCrossAudit()">🔍 3자 교차검증 실행 (3단계 · 보통)</button>
+        </div>
       </div>
       <div id="statusMsg"></div>
     </section>
@@ -515,6 +528,7 @@
         <div class="doc-btn-row">
           <button type="button" class="btn-doc-view" onclick="openReportDocModal()">📄 종합 리포트 문서 보기 (A4 · 6각형 그래프)</button>
           <button id="btnDownloadCrossAuditPdf" type="button" class="btn-doc-pdf" onclick="downloadCrossAuditPdf()">🔒 종합 리포트 PDF 다운로드 (2027.01.01 오픈)</button>
+          <button type="button" class="btn-reset-report" onclick="resetAuditWorkspace()">🔄 새 서류 입력</button>
         </div>
       </div>
 
@@ -1322,10 +1336,6 @@
       requestAnimationFrame(tick);
     }
 
-    const COMPANY_CATALOG = [
-      "도시바 코리아", "LG CNS", "삼성SDS", "카카오페이", "토스", "NAVER", "현대오토에버"
-    ];
-
     const PRESET_ROLE_MAP = [
       {
         match: /도시바|toshiba/i,
@@ -1431,9 +1441,46 @@
       const depts = matched ? matched.depts : DEFAULT_DEPTS;
       const positions = matched ? matched.positions : DEFAULT_POSITIONS;
 
-      renderChipGroup("companyChips", "companyExamples", "companyInput", COMPANY_CATALOG, compVal);
       renderChipGroup("deptChips", "deptExamples", "departmentInput", depts, deptVal);
       renderChipGroup("positionChips", "positionExamples", "positionInput", positions, posVal);
+    }
+
+    function resetAuditWorkspace() {
+      if (!confirm("입력하신 지원 정보·서류·첨부 이미지와 진단 결과를 모두 초기화할까요?")) {
+        return;
+      }
+      ["companyInput", "departmentInput", "positionInput", "resumeInput", "jdInput", "githubReposInput", "githubUserInput", "authorEmailsInput"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      const filesInput = document.getElementById("resumeFilesInput");
+      if (filesInput) filesInput.value = "";
+      const filesList = document.getElementById("uploadedFilesList");
+      if (filesList) filesList.innerHTML = "";
+      clearJdImage();
+
+      const statusMsg = document.getElementById("statusMsg");
+      if (statusMsg) {
+        statusMsg.style.display = "none";
+        statusMsg.textContent = "";
+      }
+
+      currentReport = null;
+      currentFilter = "all";
+      selectedClaimId = null;
+      document.getElementById("reportSection").style.display = "none";
+      closeReportDocModal();
+
+      const pill = document.getElementById("piiPreviewPill");
+      if (pill) {
+        pill.textContent = "🛡️ 개인정보 자동 가림 대기";
+        pill.classList.remove("warn");
+      }
+
+      setStrictness(3);
+      syncExampleChips();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      document.getElementById("companyInput")?.focus();
     }
 
     const PDF_DOWNLOAD_UNLOCK_MS = Date.parse("2027-01-01T00:00:00+09:00");
