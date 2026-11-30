@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https");
+const { runCrossAudit } = require("./cross_audit_engine");
 const { onDocumentCreated } = require("firebase-functions/v2/firestore");
 const { setGlobalOptions } = require("firebase-functions/v2");
 const admin = require("firebase-admin");
@@ -717,6 +718,10 @@ const ALLOWED_VIEWER_ORIGINS = new Set([
   "https://dmdg-library.pages.dev",
   "https://showcase.dmdg-live.com",
   "https://dmdg-showcase.pages.dev",
+  "https://audit.dmdg-live.com",
+  "https://redpen.dmdg-live.com",
+  "https://career.dmdg-live.com",
+  "https://dmdg-audit.pages.dev",
   "https://freefluxkr.github.io",
   "https://malssam.com",
   "https://dmdg-malssam.web.app"
@@ -1364,6 +1369,82 @@ exports.streamShowcasePdf = onRequest({
       ok: false,
       code: "SHOWCASE_PDF_NOT_FOUND",
       message: "요청한 쇼케이스 PDF를 찾을 수 없습니다."
+    });
+  }
+});
+
+// 16. 이력서·자소서 ↔ GitHub ↔ 지원기업(JD) 3자 교차검증 서비스 (Zero-Retention)
+exports.runCareerCrossAudit = onRequest({
+  secrets: ["GEMINI_API_KEY"],
+  timeoutSeconds: 180,
+  memory: "512MiB"
+}, async (req, res) => {
+  const origin = String(req.headers.origin || "");
+  const allowedOrigin = isAllowedViewerOrigin(origin) || /^https:\/\/([a-z0-9-]+\.)?(dmdg-live\.com|pages\.dev)$/i.test(origin);
+  if (allowedOrigin && origin) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+  }
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.setHeader("Cache-Control", "private, no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+
+  if (req.method === "OPTIONS") {
+    res.status(204).send("");
+    return;
+  }
+
+  if (req.method !== "POST") {
+    res.status(405).json({ ok: false, code: "METHOD_NOT_ALLOWED", message: "POST 요청만 허용됩니다." });
+    return;
+  }
+
+  if (origin && !allowedOrigin) {
+    res.status(403).json({ ok: false, code: "ORIGIN_FORBIDDEN", message: "허용되지 않은 도메인 오리진입니다." });
+    return;
+  }
+
+  const body = req.body && typeof req.body === "object" ? req.body : {};
+  const resumeText = String(body.resume_text || "").trim();
+  const company = String(body.company || "").trim();
+  const department = String(body.department || "").trim();
+  const position = String(body.position || "").trim();
+
+  if (!resumeText || !company) {
+    res.status(400).json({
+      ok: false,
+      code: "INVALID_INPUT",
+      message: "지원 회사명과 이력서/자소서 본문은 필수 입력 항목입니다."
+    });
+    return;
+  }
+
+  try {
+    const report = await runCrossAudit({
+      company,
+      department,
+      position,
+      jd_text: String(body.jd_text || ""),
+      resume_text: resumeText,
+      github_repos: Array.isArray(body.github_repos) ? body.github_repos : [],
+      github_username: String(body.github_username || ""),
+      author_emails: Array.isArray(body.author_emails) ? body.author_emails : [],
+      max_files_per_repo: Number(body.max_files_per_repo || 8),
+      strictness_level: Number(body.strictness_level || 3)
+    }, {
+      geminiApiKey: process.env.GEMINI_API_KEY || "",
+      groqApiKey: process.env.GROQ_API_KEY || "",
+      githubToken: process.env.GITHUB_TOKEN || ""
+    });
+
+    res.status(200).json({ ok: true, report });
+  } catch (err) {
+    console.error("runCareerCrossAudit error:", err.message || err);
+    res.status(500).json({
+      ok: false,
+      code: "CROSS_AUDIT_FAILED",
+      message: err.message || "교차 검증 처리 중 오류가 발생했습니다."
     });
   }
 });

@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DMDG RedPen × A.C.E.S — 이력서·GitHub·기업 JD 3자 교차검증 콘솔</title>
+  <link rel="icon" type="image/png" href="./assets/dmdg_logo_emblem.png">
+  <!-- PDF.js for 100% Client-Side PDF Parsing (Zero-Retention) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg-dawn: #070b19;
+      --bg-card: #0f172a;
+      --bg-panel: #111c33;
+      --border: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      /* 1. RedPen / Critique */
+      --rose: #fb7185;
+      --rose-bg: rgba(251, 113, 133, 0.14);
+      /* 2. Hope & Dream (Dawn Gold + Horizon Starlight) */
+      --dawn-gold: #fbbf24;
+      --dawn-gold-bg: rgba(251, 191, 36, 0.14);
+      --sky-cyan: #38bdf8;
+      --sky-bg: rgba(56, 189, 248, 0.14);
+      /* 3. Passing Joy (Brilliant Emerald + Champagne Gold) */
+      --emerald: #34d399;
+      --emerald-bg: rgba(52, 211, 153, 0.14);
+      --champagne: #fde047;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background:
+        radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.10), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(251, 191, 36, 0.08), transparent 34%),
+        var(--bg-dawn);
+      color: var(--text-main);
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      line-height: 1.55;
+      padding: 20px 16px 80px;
+      min-height: 100vh;
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    .container { max-width: 1380px; margin: 0 auto; }
+
+    /* Top Trust & Legal Strip */
+    .trust-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+      padding: 10px 16px;
+      margin-bottom: 16px;
+      font-size: 12.5px;
+    }
+    .trust-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: #cbd5e1; }
+    .pill-badge {
+      background: linear-gradient(90deg, var(--sky-cyan), var(--emerald));
+      color: #042f2e;
+      font-weight: 900;
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .trust-links { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .btn-ghost {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #e2e8f0;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: 0.15s ease;
+    }
+    .btn-ghost:hover { border-color: var(--sky-cyan); color: #fff; transform: translateY(-1px); }
+
+    /* Hero Header */
+    .hero {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(17, 28, 51, 0.92));
+      border: 1.5px solid rgba(251, 191, 36, 0.35);
+      border-radius: 16px;
+      padding: 22px 26px;
+      margin-bottom: 18px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+    .hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+    .hero h1 { font-size: 24px; font-weight: 900; letter-spacing: -0.5px; margin-bottom: 6px; }
+    .hero h1 em { font-style: normal; color: var(--dawn-gold); }
+    .hero p { color: var(--text-muted); font-size: 13.5px; max-width: 820px; }
+
+    /* One-Click Demo Bar */
+    .demo-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      align-items: center;
+    }
+    .demo-label { font-size: 12px; font-weight: 800; color: var(--dawn-gold); }
+    .btn-demo {
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      background: rgba(15, 23, 42, 0.9);
+      color: #e0f2fe;
+      padding: 7px 13px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .btn-demo:hover { background: rgba(56, 189, 248, 0.2); border-color: var(--sky-cyan); }
+    .btn-demo.pass-demo { border-color: rgba(52, 211, 153, 0.55); color: #a7f3d0; }
+    .btn-demo.pass-demo:hover { background: rgba(52, 211, 153, 0.18); }
+
+    /* Workspace Input Grid */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .card-title { font-size: 15px; font-weight: 900; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+    .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 12px; }
+    label { display: block; font-size: 12px; font-weight: 700; color: #cbd5e1; margin-bottom: 5px; }
+    input[type="text"], textarea {
+      width: 100%;
+      background: #080d1a;
+      border: 1px solid #29354d;
+      color: #f8fafc;
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+    input[type="text"]:focus, textarea:focus { border-color: var(--sky-cyan); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18); }
+    textarea { min-height: 150px; resize: vertical; line-height: 1.5; }
+
+    /* File Upload + PII Indicator */
+    .upload-box {
+      border: 1.5px dashed rgba(56, 189, 248, 0.45);
+      background: rgba(8, 13, 26, 0.7);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .pii-pill {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--emerald);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+    }
+
+    /* 5-Level Strictness Selector */
+    .strictness-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+    .strict-btn {
+      background: #090e1d;
+      border: 1.5px solid #26334d;
+      color: #cbd5e1;
+      border-radius: 10px;
+      padding: 9px 8px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      transition: 0.15s ease;
+    }
+    .strict-btn span { display: block; font-size: 10.5px; font-weight: 500; color: var(--text-muted); margin-top: 2px; }
+    .strict-btn.active {
+      border-color: var(--dawn-gold);
+      background: rgba(251, 191, 36, 0.14);
+      color: #fff;
+      box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.4);
+    }
+
+    /* Legal Agreement & Submit */
+    .submit-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .consent-label { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; color: #cbd5e1; max-width: 780px; cursor: pointer; }
+    .consent-label input { margin-top: 3px; accent-color: var(--sky-cyan); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--sky-cyan), var(--dawn-gold));
+      color: #06101f;
+      font-weight: 900;
+      font-size: 14px;
+      padding: 12px 24px;
+      border: none;
+      border-radius: 11px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.25);
+      transition: 0.15s ease;
+    }
+    .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    /* Report Section */
+    #reportSection { display: none; }
+    .verdict-banner {
+      border-radius: 16px;
+      padding: 20px 24px;
+      margin-bottom: 16px;
+      border: 2px solid var(--sky-cyan);
+      background: rgba(15, 23, 42, 0.95);
+    }
+    .verdict-banner.theme-pass {
+      border-color: var(--emerald);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.20), rgba(253, 224, 71, 0.13), rgba(15, 23, 42, 0.96));
+      box-shadow: 0 0 36px rgba(52, 211, 153, 0.22);
+    }
+    .verdict-banner.theme-hope {
+      border-color: var(--dawn-gold);
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.16), rgba(56, 189, 248, 0.14), rgba(15, 23, 42, 0.96));
+    }
+    .verdict-banner.theme-rose {
+      border-color: var(--rose);
+      background: linear-gradient(135deg, rgba(251, 113, 133, 0.18), rgba(15, 23, 42, 0.96));
+    }
+    .verdict-title { font-size: 20px; font-weight: 900; margin-bottom: 6px; }
+    .verdict-sub { font-size: 13.5px; color: #e2e8f0; }
+
+    .metrics-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .metric-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; text-align: center; }
+    .metric-k { font-size: 11.5px; color: var(--text-muted); font-weight: 700; }
+    .metric-v { font-size: 24px; font-weight: 900; margin-top: 4px; color: var(--sky-cyan); }
+
+    /* 3-Pane Split Inspector */
+    .split-grid { display: grid; grid-template-columns: 310px 1.15fr 1.15fr; gap: 14px; align-items: start; margin-bottom: 18px; }
+    .pane {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      min-height: 440px;
+    }
+    .pane h3 { font-size: 14px; font-weight: 900; margin-bottom: 10px; color: #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+    .filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .fbtn {
+      background: #0a1020; border: 1px solid #26324b; color: #94a3b8;
+      font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px; cursor: pointer;
+    }
+    .fbtn.active { background: var(--sky-bg); border-color: var(--sky-cyan); color: #fff; }
+
+    .claim-item {
+      background: #090e1c;
+      border: 1px solid #233048;
+      border-left: 4px solid var(--sky-cyan);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: 0.12s ease;
+    }
+    .claim-item.selected { background: rgba(56, 189, 248, 0.12); border-color: var(--sky-cyan); }
+    .claim-item.risk-high { border-left-color: var(--rose); }
+    .claim-item.risk-medium { border-left-color: var(--dawn-gold); }
+    .claim-item.risk-low { border-left-color: var(--emerald); }
+    .badge { display: inline-block; font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 5px; margin-bottom: 4px; }
+    .b-high { background: var(--rose-bg); color: var(--rose); }
+    .b-med { background: var(--dawn-gold-bg); color: var(--dawn-gold); }
+    .b-low { background: var(--emerald-bg); color: var(--emerald); }
+    .claim-txt { font-size: 12.5px; color: #f1f5f9; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+    /* Code Evidence */
+    .code-card { background: #060913; border: 1px solid #233048; border-radius: 10px; overflow: hidden; margin-bottom: 12px; }
+    .code-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: #0d1527; padding: 8px 12px; font-size: 11.5px; color: #bae6fd; font-family: ui-monospace, monospace;
+    }
+    .code-head a { color: var(--dawn-gold); text-decoration: none; font-weight: 700; }
+    .code-pre { padding: 10px 0; overflow-x: auto; font-family: ui-monospace, Consolas, monospace; font-size: 12px; line-height: 1.5; }
+    .code-line { display: flex; padding: 0 12px; }
+    .code-line.hl-bad { background: rgba(251, 113, 133, 0.18); }
+    .code-line.hl-good { background: rgba(52, 211, 153, 0.16); }
+    .ln-no { width: 38px; color: #64748b; user-select: none; flex-shrink: 0; }
+    .ln-code { white-space: pre; color: #e2e8f0; }
+
+    /* Right Critique Tabs */
+    .tab-row { display: flex; gap: 8px; margin: 10px 0; }
+    .tbtn {
+      flex: 1; padding: 7px; border-radius: 8px; border: 1px solid #2a3752;
+      background: #0a1020; color: #94a3b8; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .tbtn.active { border-color: var(--dawn-gold); background: var(--dawn-gold-bg); color: var(--dawn-gold); }
+    .critique-box { background: rgba(251, 113, 133, 0.09); border: 1px solid rgba(251, 113, 133, 0.35); border-radius: 10px; padding: 12px; font-size: 13px; margin-bottom: 10px; }
+    .rewrite-box { background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.35); border-radius: 10px; padding: 12px; font-size: 13px; }
+    .q-item { background: #090e1c; border: 1px solid #26334d; border-radius: 9px; padding: 10px 12px; margin-top: 8px; font-size: 12.5px; }
+
+    /* Table */
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 10px; text-align: left; }
+    th { color: var(--sky-cyan); font-weight: 800; background: rgba(8, 13, 26, 0.65); }
+
+    /* Prescriptions */
+    .rx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+    .rx-card {
+      background: #091022; border: 1px solid rgba(56, 189, 248, 0.32); border-radius: 10px;
+      padding: 12px; text-decoration: none; color: inherit; display: block; transition: 0.15s ease;
+    }
+    .rx-card:hover { border-color: var(--dawn-gold); transform: translateY(-2px); }
+
+    /* Onboarding Modal (Rule 14) */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(4, 7, 17, 0.78); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; z-index: 9000; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      max-width: 720px; width: 100%; background: #0f172a; border: 1.5px solid rgba(56, 189, 248, 0.5);
+      border-radius: 18px; padding: 26px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+    }
+    .modal-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
+    .modal-step { background: #090e1c; border: 1px solid #26334d; border-radius: 12px; padding: 12px; font-size: 12.5px; }
+
+    @media (max-width: 1120px) {
+      .split-grid { grid-template-columns: 1fr; }
+      .form-grid, .form-grid-2, .metrics-row, .strictness-row, .rx-grid, .modal-steps { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+
+  <div class="container">
+    <!-- Trust & Legal Bar -->
+    <div class="trust-strip">
+      <div class="trust-left">
+        <span class="pill-badge">ZERO-RETENTION · AI PERSONA</span>
+        <span>🔒 원문·코드 미저장(즉시 파기) &amp; 브라우저 PII 자동 마스킹 | ⚠️ 실제 인사담당자가 아닌 AI 시뮬레이션 페르소나입니다</span>
+      </div>
+      <div class="trust-links">
+        <button class="btn-ghost" onclick="openOnboarding(true)">📖 사용 안내</button>
+        <a class="btn-ghost" href="career_aces.html">🎯 A.C.E.S 6축 진단</a>
+        <a class="btn-ghost" href="https://dmdg-live.com/">🏛️ DMDG 포털</a>
+      </div>
+    </div>
+
+    <!-- Hero -->
+    <header class="hero">
+      <div class="hero-top">
+        <div>
+          <h1>🔍 DMDG <em>RedPen</em> × A.C.E.S — 서류 · GitHub · 기업 JD 3자 교차검증</h1>
+          <p>
+            문장만 다듬는 자소서 AI가 아닙니다. 제출하신 <strong>자소서·이력서 ↔ 실제 GitHub 커밋·코드 ↔ 지원 회사·부서·JD</strong>를 3자 교차 대조해
+            거품·모순·사업부 착각·보안 유출을 미리 적발하고, <strong>합격권 수정안과 위키독스 보완 처방</strong>까지 제시합니다.
+          </p>
+        </div>
+      </div>
+
+      <div class="demo-bar">
+        <span class="demo-label">⚡ 1초 원클릭 체험 시나리오:</span>
+        <button class="btn-demo" onclick="loadDemoPreset('kakaopay')">💻 데모 1 · 백엔드 Redis 과장 vs 로컬 Map 코드</button>
+        <button class="btn-demo" onclick="loadDemoPreset('toshiba')">🏢 데모 2 · 도시바 코리아 B2C 착각 Red Flag</button>
+        <button class="btn-demo pass-demo" onclick="loadDemoPreset('pass_example')">🎉 데모 3 · 합격(PASS) 모범 사례 &amp; 축포 체험</button>
+      </div>
+    </header>
+
+    <!-- Input Workspace -->
+    <section class="card">
+      <div class="card-title">
+        <span>1. 지원 정보 및 서류 · GitHub 포트폴리오 입력</span>
+        <span id="piiPreviewPill" class="pii-pill">🛡️ PII 자동 마스킹 대기 (전화·이메일·주민번호 비식별)</span>
+      </div>
+
+      <div class="form-grid">
+        <div>
+          <label for="companyInput">지원 회사명 * (동적 페르소나 자동 전환)</label>
+          <input id="companyInput" type="text" placeholder="예: 도시바 코리아, LG CNS, 삼성SDS, 카카오페이">
+        </div>
+        <div>
+          <label for="departmentInput">지원 부서 / 사업부</label>
+          <input id="departmentInput" type="text" placeholder="예: 엔터프라이즈 스토리지 영업, D&A사업부, 결제플랫폼">
+        </div>
+        <div>
+          <label for="positionInput">희망 직무</label>
+          <input id="positionInput" type="text" placeholder="예: 백엔드 엔지니어, AI 엔지니어, B2B 기술영업">
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div>
+          <label for="resumeInput">자소서 · 이력서 원문 * (또는 아래 .pdf / .md / .txt 업로드)</label>
+          <div class="upload-box">
+            <div>
+              <input id="resumeFilesInput" type="file" accept=".pdf,.md,.markdown,.txt" multiple style="font-size:12px;">
+              <div style="font-size:11px; color:#94a3b8; margin-top:4px;">브라우저 내부에서 PDF/MD 텍스트를 추출·마스킹하며 원본 파일은 업로드하지 않습니다.</div>
+            </div>
+            <button class="btn-ghost" type="button" onclick="applyPiiMaskToTextarea()">🛡️ 지금 PII 마스킹 적용</button>
+          </div>
+          <textarea id="resumeInput" oninput="updatePiiStatus()" placeholder="이력서, 경력기술서, 자기소개서 내용을 붙여넣거나 파일을 선택하세요."></textarea>
+        </div>
+
+        <div>
+          <label for="jdInput">지원 직무 채용공고(JD) 주요 요구사항</label>
+          <textarea id="jdInput" style="min-height:110px; margin-bottom:10px;" placeholder="채용 공고의 주요 업무, 필수/우대 요건을 붙여넣으면 JD 갭 매트릭스 정확도가 올라갑니다."></textarea>
+
+          <div class="form-grid-2" style="margin-bottom:0;">
+            <div>
+              <label for="githubReposInput">GitHub 저장소 URL / owner/repo (줄바꿈·쉼표 구분)</label>
+              <input id="githubReposInput" type="text" placeholder="예: owner/repo 또는 https://github.com/owner/repo">
+            </div>
+            <div>
+              <label for="githubUserInput">지원자 GitHub 사용자명 (커밋 기여도 대조)</label>
+              <input id="githubUserInput" type="text" placeholder="예: dev-kim">
+            </div>
+          </div>
+          <div style="margin-top:8px;">
+            <label for="authorEmailsInput">추가 Git 커밋 이메일 (선택 · 쉼표 구분)</label>
+            <input id="authorEmailsInput" type="text" placeholder="예: dev@users.noreply.github.com">
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label>검증 강도 선택 (1단계 ~ 5단계)</label>
+        <div class="strictness-row" id="strictnessRow">
+          <button type="button" class="strict-btn" data-lvl="1" onclick="setStrictness(1)">🟢 1단계 · 아주 부드럽게<span>친절한 멘토 (기준 60점)</span></button>
+          <button type="button" class="strict-btn" data-lvl="2" onclick="setStrictness(2)">🔵 2단계 · 부드럽게<span>차분한 표준 HR (기준 65점)</span></button>
+          <button type="button" class="strict-btn active" data-lvl="3" onclick="setStrictness(3)">🟡 3단계 · 보통<span>객관적 실무 면접관 (기준 70점)</span></button>
+          <button type="button" class="strict-btn" data-lvl="4" onclick="setStrictness(4)">🟠 4단계 · 깐깐하게<span>날카로운 현업 팀장 (기준 75점)</span></button>
+          <button type="button" class="strict-btn" data-lvl="5" onclick="setStrictness(5)">🔴 5단계 · 아주 깐깐하게<span>INFJ-A 무자비 검열 (기준 80점)</span></button>
+        </div>
+      </div>
+
+      <div class="submit-bar">
+        <label class="consent-label">
+          <input id="consentCheck" type="checkbox" checked>
+          <span>
+            <strong>[필수 확인]</strong> ① 제출된 서류·코드는 진단 완료 즉시 메모리에서 파기되며 외부 유출·저장하지 않습니다.
+            ② 본 심사관은 실제 기업 인사담당자가 아닌 AI 시뮬레이션 페르소나입니다. ③ 사내 비공개 기밀·특허·비밀번호는 제외했습니다.
+          </span>
+        </label>
+        <button id="runAuditBtn" type="button" class="btn-primary" onclick="executeCrossAudit()">🔍 3자 교차검증 실행</button>
+      </div>
+      <div id="statusMsg" style="margin-top:10px; font-size:12.5px; color:var(--sky-cyan); display:none;"></div>
+    </section>
+
+    <!-- Report Workspace -->
+    <section id="reportSection">
+      <div id="verdictBanner" class="verdict-banner theme-hope">
+        <div id="verdictTitle" class="verdict-title"></div>
+        <div id="verdictSub" class="verdict-sub"></div>
+        <div id="personaMeta" style="margin-top:8px; font-size:12px; color:#bae6fd;"></div>
+      </div>
+
+      <div class="metrics-row">
+        <div class="metric-box"><div class="metric-k">종합 판정 점수</div><div id="mOverall" class="metric-v">-</div></div>
+        <div class="metric-box"><div class="metric-k">서류-코드 정합성</div><div id="mConsistency" class="metric-v">-</div></div>
+        <div class="metric-box"><div class="metric-k">지원 기업·JD 적합도</div><div id="mJdFit" class="metric-v">-</div></div>
+        <div class="metric-box"><div class="metric-k">고위험 Red Flag</div><div id="mHighRisk" class="metric-v" style="color:var(--rose);">-</div></div>
+        <div class="metric-box"><div class="metric-k">코드 입증 주장</div><div id="mVerified" class="metric-v" style="color:var(--emerald);">-</div></div>
+      </div>
+
+      <div class="split-grid">
+        <!-- Left: Claim Navigator -->
+        <div class="pane">
+          <h3>1. 서류 주장 목록 <span id="claimCountBadge" style="font-size:11px; color:var(--text-muted);">0건</span></h3>
+          <div class="filter-row">
+            <button class="fbtn active" onclick="filterClaims('all', this)">전체</button>
+            <button class="fbtn" onclick="filterClaims('contradiction_suspected', this)">🚨 불일치</button>
+            <button class="fbtn" onclick="filterClaims('weak_evidence', this)">⚠️ 근거약함</button>
+            <button class="fbtn" onclick="filterClaims('verified', this)">✅ 입증</button>
+          </div>
+          <div id="claimsList"></div>
+        </div>
+
+        <!-- Center: GitHub Code Evidence Inspector -->
+        <div class="pane">
+          <h3>2. GitHub 코드 증거 인스펙터 <span id="ghStatBadge" style="font-size:11px; color:var(--sky-cyan);"></span></h3>
+          <div id="evidencePanel"></div>
+        </div>
+
+        <!-- Right: Critique, Rewrite & Follow-up Questions -->
+        <div class="pane">
+          <h3>3. RedPen 지적 &amp; 수정 가이드</h3>
+          <div id="critiquePanel"></div>
+        </div>
+      </div>
+
+      <!-- Bottom: JD Gap Matrix + WikiDocs Prescriptions -->
+      <div class="card">
+        <div class="card-title"><span>4. 지원 직무 JD 역량 갭 매트릭스 (Gap Analysis)</span></div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>JD 요구 역량</th><th>서류 언급</th><th>GitHub 코드 증거</th><th>보완 액션</th></tr>
+            </thead>
+            <tbody id="jdMatrixBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>5. 🌅 DMDG 위키독스 보완 처방전 &amp; 환각 차단 로그</span></div>
+        <div id="rxGrid" class="rx-grid"></div>
+        <details style="margin-top:14px; font-size:12px; color:var(--text-muted);">
+          <summary style="cursor:pointer; color:#bae6fd; font-weight:700;">🛡️ 후처리 환각 차단(evidence_verifier) 및 스냅샷 로그 보기</summary>
+          <pre id="warningsLog" style="margin-top:8px; background:#060913; padding:10px; border-radius:8px; white-space:pre-wrap;"></pre>
+        </details>
+      </div>
+
+      <div style="text-align:center; font-size:12px; color:var(--text-muted); padding:10px;">
+        ⚠️ <span id="reportDisclaimer"></span>
+      </div>
+    </section>
+  </div>
+
+  <!-- Rule 14 Onboarding Modal -->
+  <div id="onboardModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 style="font-size:19px; font-weight:900;">📖 DMDG RedPen × A.C.E.S 사용 안내</h2>
+        <button class="btn-ghost" onclick="closeOnboarding(false)">✕ 닫기</button>
+      </div>
+      <p style="font-size:13px; color:#cbd5e1; margin-top:8px;">
+        단순 오탈자·윤문이 아니라 <strong>자소서 주장 · 실제 GitHub 코드 · 지원 기업/부서 실체</strong> 3가지를 대조해 서류 탈락 사유를 미리 차단합니다.
+      </p>
+      <div class="modal-steps">
+        <div class="modal-step"><strong>1단계 · 입력 &amp; 마스킹</strong><br><br>지원 회사/부서와 이력서(.pdf/.md)·GitHub URL을 넣으면 브라우저에서 개인정보(PII)를 먼저 자동 마스킹합니다.</div>
+        <div class="modal-step"><strong>2단계 · 5단계 동적 심사</strong><br><br>지원 회사에 맞춘 AI 페르소나가 1~5단계(아주 부드럽게 ~ INFJ-A 아주 깐깐하게) 강도로 코드를 검증합니다.</div>
+        <div class="modal-step"><strong>3단계 · 수정 &amp; PASS 도약</strong><br><br>적발된 Red Flag를 'Before→After' 가이드로 바로 수정하고, 부족한 역량은 위키독스 처방전으로 보완하세요.</div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:12px;">
+        <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#94a3b8; margin:0;">
+          <input id="hideTodayCheck" type="checkbox"> 오늘 하루 이 안내 보지 않기
+        </label>
+        <button class="btn-primary" onclick="closeOnboarding(true)">🚀 교차검증 시작하기</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const AUDIT_ENDPOINT = "https://us-central1-dmdg-live.cloudfunctions.net/runCareerCrossAudit";
+    let currentStrictness = 3;
+    let currentReport = null;
+    let currentFilter = "all";
+    let selectedClaimId = null;
+
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
+    function maskPiiClient(text) {
+      let rrn = 0, phone = 0, email = 0;
+      let out = String(text || "");
+      out = out.replace(/\b\d{6}-?[1-4]\d{6}\b/g, () => { rrn++; return "[RRN]"; });
+      out = out.replace(/(?:\+?82[-.\s]?|0)(?:1[016789]|2|[3-6]\d)[-.\s]?\d{3,4}[-.\s]?\d{4}\b/g, () => { phone++; return "[PHONE]"; });
+      out = out.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, () => { email++; return "[EMAIL]"; });
+      return { maskedText: out, rrn, phone, email, total: rrn + phone + email };
+    }
+
+    function updatePiiStatus() {
+      const res = maskPiiClient(document.getElementById("resumeInput").value);
+      const pill = document.getElementById("piiPreviewPill");
+      if (res.total > 0) {
+        pill.textContent = `🛡️ 자동 마스킹 대상 감지: 전화 ${res.phone} · 이메일 ${res.email} · 주민 ${res.rrn} (전송 시 비식별 처리)`;
+        pill.style.background = "rgba(251, 191, 36, 0.16)";
+        pill.style.color = "#fde68a";
+      } else {
+        pill.textContent = "🛡️ PII 비식별 확인 완료 (전화·이메일·주민번호 노출 없음)";
+        pill.style.background = "rgba(52, 211, 153, 0.14)";
+        pill.style.color = "#34d399";
+      }
+    }
+
+    function applyPiiMaskToTextarea() {
+      const el = document.getElementById("resumeInput");
+      const res = maskPiiClient(el.value);
+      el.value = res.maskedText;
+      updatePiiStatus();
+    }
+
+    document.getElementById("resumeFilesInput").addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      const chunks = [];
+      for (const f of files) {
+        const name = f.name.toLowerCase();
+        if (name.endsWith(".pdf") && window.pdfjsLib) {
+          const buf = await f.arrayBuffer();
+          const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+          const pages = [];
+          for (let p = 1; p <= pdf.numPages; p++) {
+            const page = await pdf.getPage(p);
+            const tc = await page.getTextContent();
+            pages.push(tc.items.map((it) => it.str).join(" "));
+          }
+          chunks.push(`=== 파일: ${f.name} ===\n${pages.join("\n")}`);
+        } else {
+          const txt = await f.text();
+          chunks.push(`=== 파일: ${f.name} ===\n${txt}`);
+        }
+      }
+      const res = maskPiiClient(chunks.join("\n\n"));
+      const area = document.getElementById("resumeInput");
+      area.value = (area.value.trim() ? area.value.trim() + "\n\n" : "") + res.maskedText;
+      updatePiiStatus();
+    });
+
+    function setStrictness(lvl) {
+      currentStrictness = lvl;
+      document.querySelectorAll(".strict-btn").forEach((b) => {
+        b.classList.toggle("active", Number(b.dataset.lvl) === lvl);
+      });
+    }
+
+    const DEMO_REPORTS = {
+      kakaopay: {
+        inputs: {
+          company: "카카오페이",
+          department: "결제플랫폼",
+          position: "백엔드 엔지니어",
+          jd: "대용량 결제 트래픽 동시성 제어, 분산 환경 정합성 보장, 장애 대응 및 단위 테스트 경험",
+          resume: "[경력기술서 - 결제 정산 모듈]\nRedis 분산 락을 적용해 중복 결제 및 동시성 이슈를 100% 해결하고 API 응답 속도를 60% 개선했습니다.\nDocker Compose와 단위 테스트를 구축했습니다.",
+          repos: "dev-kim/payment-core",
+          user: "dev-kim"
+        },
+        report: {
+          audit_id: "demo_kakaopay_01",
+          strictness_level: 5,
+          dynamic_persona: {
+            official_name: "카카오페이",
+            department: "결제플랫폼",
+            position: "백엔드 엔지니어",
+            persona_title: "카카오페이 · 결제플랫폼 수석 팀장 (AI 페르소나)",
+            strictness: { badge: "🔴 아주 깐깐하게 · INFJ-A 무관용 검열관", cutoff: 80 }
+          },
+          verdict_banner: {
+            status: "REJECT",
+            theme: "rose",
+            label: "🚨 치명적 결함 1건 적발 — 반려 (기준 80점 미달)",
+            headline: "이력서의 'Redis 분산 락 100% 해결' 주장과 GitHub 실제 코드(로컬 메모리 Map + TODO 주석)가 정면 충돌합니다."
+          },
+          summary: { overall_score: 54, consistency_score: 48, jd_fit_score: 62, high_risk_count: 1, verified_count: 1, engine_mode: "demo-instant" },
+          github_summary: { author_stats: { author_ratio: 0.78, total_recent_commits: 18 } },
+          claims: [
+            {
+              claim_id: "clm_01",
+              source_section: "경력기술서 - 결제 모듈",
+              original_text: "Redis 분산 락을 적용해 중복 결제 및 동시성 이슈를 100% 해결했습니다.",
+              verdict: "contradiction_suspected",
+              risk_level: "high",
+              evidence: [{
+                repo: "dev-kim/payment-core",
+                file_path: "src/payment/LockService.ts",
+                commit_sha: "a1b2c3d4",
+                github_url: "https://github.com/dev-kim/payment-core",
+                start_line: 12,
+                end_line: 18,
+                highlight_lines: [12, 13, 15],
+                snippet: "const localLock = new Map<string, boolean>();\n// TODO: 추후 Redis 분산 락으로 교체 예정\nasync processPayment(txId: string) {\n  if (localLock.has(txId)) return false;\n  localLock.set(txId, true);\n}",
+                evidence_status: "contradictory",
+                note: "package.json에도 ioredis/redisson 의존성이 없으며 로컬 Map만 구현됨"
+              }],
+              critique: "이력서에는 'Redis 분산 락으로 100% 해결'이라 단정했지만, 실제 코드는 단일 프로세스 메모리 Map과 TODO 주석뿐입니다. 다중 서버 결제 환경 면접에서 즉시 탈락하는 과장입니다.",
+              rewrite_guide: {
+                rewritten_claim: "단일 인스턴스 환경의 중복 요청 방지를 위해 트랜잭션 키 기반 인메모리 락을 구현했으며, 다중 서버 수평 확장을 대비해 Redis 분산 락 전환 구조 및 DB 유니크 제약 병행 방안을 설계했습니다.",
+                code_or_readme_todos: ["README.md에 현재 락 구현 범위(단일 노드 vs 분산) 명시", "Redisson/ioredis 기반 실제 분산 락 및 동시성 테스트 추가"]
+              },
+              follow_up_questions: [
+                { question: "결제 API 서버가 2대 이상 오토스케일링될 때 현재 LockService 코드는 어떻게 동작하나요?", key_points: ["인스턴스 간 메모리 격리 한계", "Redis TTL/데드락 방지", "DB Unique Index 방어"] }
+              ]
+            },
+            {
+              claim_id: "clm_02",
+              source_section: "인프라 / 테스트",
+              original_text: "Docker Compose 기반 로컬 개발 환경과 단위 테스트를 구축했습니다.",
+              verdict: "verified",
+              risk_level: "low",
+              evidence: [{
+                repo: "dev-kim/payment-core",
+                file_path: "docker-compose.yml",
+                commit_sha: "a1b2c3d4",
+                github_url: "https://github.com/dev-kim/payment-core",
+                start_line: 1,
+                end_line: 7,
+                highlight_lines: [1, 4],
+                snippet: "services:\n  api:\n    build: .\n    ports: ['8000:8000']\n  postgres:\n    image: postgres:16-alpine",
+                evidence_status: "supporting",
+                note: "docker-compose.yml 및 테스트 설정 확인됨"
+              }],
+              critique: "컨테이너 실행 환경 구성은 코드로 입증되었습니다. 다만 결제 장애 복구 시나리오 테스트까지 추가하면 신뢰도가 배가됩니다.",
+              rewrite_guide: {
+                rewritten_claim: "Docker Compose로 API·PostgreSQL 환경을 컨테이너화해 재현 가능한 로컬 테스트 환경을 구축했습니다.",
+                code_or_readme_todos: ["GitHub Actions CI 워크플로우에 자동 테스트 실행 추가"]
+              },
+              follow_up_questions: [
+                { question: "테스트 코드에서 DB 결제 실패 롤백 케이스는 어떻게 검증하셨나요?", key_points: ["트랜잭션 격리 수준", "Mock vs Testcontainers"] }
+              ]
+            }
+          ],
+          jd_gap_matrix: [
+            { req_id: "req_01", requirement: "분산 환경 동시성 제어", mentioned_in_resume: true, evidenced_in_github: "partial", action: "Redis 주장 완화 또는 실제 Redis 락 구현 추가" },
+            { req_id: "req_02", requirement: "서킷 브레이커 / 장애 격리", mentioned_in_resume: false, evidenced_in_github: "no", action: "타임아웃·재시도 정책(Jitter) 구현 및 어필 필요" }
+          ],
+          wikidocs_prescriptions: [
+            { title: "위키독스 · WSL2와 Docker로 보안 샌드박스 환경 구축하기", reason: "컨테이너/예외처리 실무 역량 보강 추천", url: "https://wikidocs.net/book/21889" },
+            { title: "DMDG A.C.E.S 6축 직무 적합도 정밀 진단", reason: "Architecture·Coding 축 보완 로드맵 확인", url: "https://dmdg-live.com/career_aces.html" }
+          ],
+          audit_warnings: ["[데모] Redis 의존성 미확인 및 로컬 Map 모순 적발 시뮬레이션"],
+          disclaimer: "본 리포트는 실제 카카오페이 인사담당자가 아닌 AI 페르소나 데모입니다."
+        }
+      },
+      toshiba: {
+        inputs: {
+          company: "도시바 코리아",
+          department: "엔터프라이즈 스토리지 영업",
+          position: "B2B 어카운트 매니저",
+          jd: "데이터센터향 엔터프라이즈 HDD/SSD 영업, 글로벌 파트너 협업 및 영어 비즈니스 커뮤니케이션",
+          resume: "평소 도시바 노트북 다이나북과 레그자 TV 등 소비자 가전 기술력을 동경하여 도시바 코리아 영업직에 지원했습니다.",
+          repos: "",
+          user: ""
+        },
+        report: {
+          audit_id: "demo_toshiba_01",
+          strictness_level: 5,
+          dynamic_persona: {
+            official_name: "도시바 코리아 (Toshiba Electronics Korea)",
+            department: "엔터프라이즈 스토리지 영업",
+            position: "B2B 어카운트 매니저",
+            persona_title: "도시바 코리아 시니어 HR & B2B 사업부 심사관 (AI 페르소나)",
+            strictness: { badge: "🔴 아주 깐깐하게 · INFJ-A 무관용 검열관", cutoff: 80 }
+          },
+          verdict_banner: {
+            status: "REVISE",
+            theme: "hope",
+            label: "🌅 보완 필수 (REVISE · 기업 사업부 착각 교정 시 합격권 도약 가능)",
+            headline: "매각·종료된 B2C(노트북·TV) 사업을 주력으로 착각한 치명적 오기재를 'B2B 엔터프라이즈 스토리지·반도체' 중심으로 수정하세요!"
+          },
+          summary: { overall_score: 62, consistency_score: 64, jd_fit_score: 59, high_risk_count: 1, verified_count: 0, engine_mode: "demo-instant" },
+          github_summary: { author_stats: { author_ratio: 1, total_recent_commits: 0 } },
+          claims: [{
+            claim_id: "clm_01",
+            source_section: "지원 동기",
+            original_text: "평소 도시바 노트북 다이나북과 레그자 TV 등 소비자 가전 기술력을 동경하여 지원했습니다.",
+            verdict: "contradiction_suspected",
+            risk_level: "high",
+            evidence: [],
+            critique: "[무관용 Red Flag] 도시바의 노트북(Dynabook)·TV·백색가전 사업은 이미 매각·분리되었습니다. 현재 도시바 코리아는 B2B 엔터프라이즈 HDD/SSD 스토리지·반도체·전자부품 중심 법인입니다.",
+            rewrite_guide: {
+              rewritten_claim: "글로벌 데이터센터 수요 증가 속에서 대용량 엔터프라이즈 HDD/SSD 및 전력반도체 솔루션을 공급하는 도시바 코리아의 B2B 시장 경쟁력에 주목해 지원했습니다.",
+              code_or_readme_todos: ["지원 동기에서 '노트북/TV/가전' 표현 전면 삭제", "데이터센터 스토리지 TCO 절감 영업 사례 보강"]
+            },
+            follow_up_questions: [
+              { question: "도시바 코리아의 현재 주력 B2B 제품군과 일반 B2C 가전 영업의 가장 큰 차이점은 무엇이라고 생각하나요?", key_points: ["법인/엔터프라이즈 밸류체인", "장기 납품·기술검증(POC)", "본사 매트릭스 협업"] }
+            ]
+          }],
+          jd_gap_matrix: [
+            { req_id: "req_01", requirement: "B2B 엔터프라이즈 스토리지 이해", mentioned_in_resume: false, evidenced_in_github: "no", action: "기업용 HDD/SSD 및 파트너 채널 영업 관점으로 재작성" }
+          ],
+          wikidocs_prescriptions: [
+            { title: "DMDG A.C.E.S 6축 직무 적합도 정밀 진단", reason: "Biz · Arch 직무 역량 점검 추천", url: "https://dmdg-live.com/career_aces.html" }
+          ],
+          audit_warnings: ["[기업 팩트 프리셋] 도시바 코리아 B2C 사업 착각 키워드('노트북', 'TV') 자동 적발"],
+          disclaimer: "본 리포트는 실제 도시바 코리아 인사담당자가 아닌 AI 페르소나 데모입니다."
+        }
+      },
+      pass_example: {
+        inputs: {
+          company: "LG CNS",
+          department: "D&A사업부",
+          position: "AI 에이전트 엔지니어",
+          jd: "FastAPI·LangGraph 기반 에이전트 설계, 로컬/클라우드 RAG 파이프라인, systemd 운영 및 예외처리",
+          resume: "[프로젝트 - VRAM 3GB 로컬 AI 에이전트]\nWSL2 Ubuntu 환경에서 FastAPI와 LangGraph Tool-Calling 에이전트를 구축하고 SQLite FTS5 RAG를 0MB 추가 VRAM으로 구현했습니다.",
+          repos: "dmdg-official/DMDG_Jobs-",
+          user: "dmdg-official"
+        },
+        report: {
+          audit_id: "demo_pass_01",
+          strictness_level: 4,
+          dynamic_persona: {
+            official_name: "LG CNS",
+            department: "D&A사업부",
+            position: "AI 에이전트 엔지니어",
+            persona_title: "LG CNS · D&A사업부 수석 팀장 (AI 페르소나)",
+            strictness: { badge: "🟠 깐깐하게 · 날카로운 현업 팀장", cutoff: 75 }
+          },
+          verdict_banner: {
+            status: "PASS",
+            theme: "pass",
+            label: "🎉 서류 통과 유력 (PASS · 기준 75점 돌파! 92점)",
+            headline: "LG CNS D&A사업부 핵심 R&R과 실제 구현 아키텍처·트러블슈팅 근거가 완벽히 일치합니다! 자신 있게 지원하세요."
+          },
+          summary: { overall_score: 92, consistency_score: 94, jd_fit_score: 90, high_risk_count: 0, verified_count: 2, engine_mode: "demo-instant" },
+          github_summary: { author_stats: { author_ratio: 0.96, total_recent_commits: 25 } },
+          claims: [
+            {
+              claim_id: "clm_01",
+              source_section: "핵심 아키텍처",
+              original_text: "FastAPI와 LangGraph 기반 에이전트 및 SQLite FTS5 로컬 RAG 파이프라인을 구축했습니다.",
+              verdict: "verified",
+              risk_level: "low",
+              evidence: [{
+                repo: "dmdg-official/exaone-agent",
+                file_path: "app/agent_graph.py",
+                commit_sha: "c38fe94",
+                github_url: "https://wikidocs.net/book/22192",
+                start_line: 1,
+                end_line: 6,
+                highlight_lines: [2, 5],
+                snippet: "graph = StateGraph(MessagesState)\ngraph.add_node('tool_router', call_model)\n# FTS5 zero-VRAM local PDF search fallback\napp = FastAPI(title='EXAONE Local Agent')",
+                evidence_status: "supporting",
+                note: "FastAPI + LangGraph StateGraph + FTS5 검색 코드 일치"
+              }],
+              critique: "실제 제한된 자원(VRAM 3GB)에서의 제약 돌파 과정과 FTS5 선택 근거가 매우 설득력 있습니다.",
+              rewrite_guide: {
+                rewritten_claim: "VRAM 3GB 제약 환경에서 SQLite FTS5 하이브리드 색인을 채택해 추가 GPU 메모리 0MB로 사내 PDF 검색 RAG를 상시 서빙했습니다.",
+                code_or_readme_todos: ["지연시간(TPS)·메모리 실측 벤치마크 표를 README 최상단에 배치"]
+              },
+              follow_up_questions: [
+                { question: "벡터 임베딩 대신 SQLite FTS5를 선택했을 때 동의어 검색 한계는 어떻게 보완하셨나요?", key_points: ["키워드 토큰화 한계", "하이브리드 쿼리 확장", "자원 제약 트레이드오프"] }
+              ]
+            }
+          ],
+          jd_gap_matrix: [
+            { req_id: "req_01", requirement: "LangGraph 에이전트 & RAG 구현", mentioned_in_resume: true, evidenced_in_github: "yes", action: "완벽 충족 — 실무 장애/복구 사례만 면접용으로 정리" },
+            { req_id: "req_02", requirement: "실무 무중단 운영(systemd)", mentioned_in_resume: true, evidenced_in_github: "yes", action: "우수 — journalctl 장애 추적 경험 어필 유지" }
+          ],
+          wikidocs_prescriptions: [
+            { title: "위키독스 27권 · WSL2 Ubuntu × VRAM 3GB 로컬 AI 에이전트 풀스택 (v2)", reason: "심화 QLoRA 핫스왑 및 성능 대시보드 최종 점검", url: "https://wikidocs.net/book/22192" }
+          ],
+          audit_warnings: ["환각 검증 통과: 모든 코드 증거가 스냅샷과 100% 일치함"],
+          disclaimer: "본 리포트는 실제 LG CNS 인사담당자가 아닌 AI 페르소나 데모입니다."
+        }
+      }
+    };
+
+    function loadDemoPreset(key) {
+      const p = DEMO_REPORTS[key];
+      if (!p) return;
+      document.getElementById("companyInput").value = p.inputs.company;
+      document.getElementById("departmentInput").value = p.inputs.department;
+      document.getElementById("positionInput").value = p.inputs.position;
+      document.getElementById("jdInput").value = p.inputs.jd;
+      document.getElementById("resumeInput").value = p.inputs.resume;
+      document.getElementById("githubReposInput").value = p.inputs.repos;
+      document.getElementById("githubUserInput").value = p.inputs.user;
+      setStrictness(p.report.strictness_level);
+      updatePiiStatus();
+      renderReport(p.report);
+    }
+
+    async function executeCrossAudit() {
+      const consent = document.getElementById("consentCheck").checked;
+      if (!consent) {
+        alert("원문 미저장 및 AI 페르소나 고지 확인 체크박스에 동의해 주세요.");
+        return;
+      }
+
+      const company = document.getElementById("companyInput").value.trim();
+      const resumeRaw = document.getElementById("resumeInput").value.trim();
+      if (!company || !resumeRaw) {
+        alert("지원 회사명과 이력서/자소서 본문은 필수 입력 항목입니다.");
+        return;
+      }
+
+      const masked = maskPiiClient(resumeRaw);
+      const reposRaw = document.getElementById("githubReposInput").value.trim();
+      const repos = reposRaw ? reposRaw.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean) : [];
+      const emailsRaw = document.getElementById("authorEmailsInput").value.trim();
+      const authorEmails = emailsRaw ? emailsRaw.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean) : [];
+
+      const btn = document.getElementById("runAuditBtn");
+      const statusMsg = document.getElementById("statusMsg");
+      btn.disabled = true;
+      btn.textContent = "⏳ 3자 교차검증 분석 중...";
+      statusMsg.style.display = "block";
+      statusMsg.textContent = "1) 브라우저 PII 마스킹 완료 → 2) GitHub 스냅샷·커밋 수집 → 3) 회사별 동적 페르소나 교차심사 실행 중...";
+
+      try {
+        const resp = await fetch(AUDIT_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            company,
+            department: document.getElementById("departmentInput").value.trim(),
+            position: document.getElementById("positionInput").value.trim(),
+            jd_text: document.getElementById("jdInput").value.trim(),
+            resume_text: masked.maskedText,
+            github_repos: repos,
+            github_username: document.getElementById("githubUserInput").value.trim(),
+            author_emails: authorEmails,
+            strictness_level: currentStrictness
+          })
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) {
+          throw new Error(data.message || `HTTP ${resp.status}`);
+        }
+        statusMsg.style.display = "none";
+        renderReport(data.report);
+      } catch (err) {
+        statusMsg.style.color = "#fb7185";
+        statusMsg.textContent = `⚠️ 교차검증 요청 오류: ${err.message} (상단 데모 버튼으로 즉시 UI를 체험할 수 있습니다)`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🔍 3자 교차검증 실행";
+      }
+    }
+
+    function renderReport(report) {
+      currentReport = report;
+      currentFilter = "all";
+      const sec = document.getElementById("reportSection");
+      sec.style.display = "block";
+
+      const banner = document.getElementById("verdictBanner");
+      banner.className = `verdict-banner theme-${report.verdict_banner.theme || "hope"}`;
+      document.getElementById("verdictTitle").textContent = report.verdict_banner.label;
+      document.getElementById("verdictSub").textContent = report.verdict_banner.headline;
+
+      const p = report.dynamic_persona || {};
+      document.getElementById("personaMeta").textContent =
+        `심사 페르소나: ${p.persona_title || ""}  |  검증 강도: ${p.strictness?.badge || ""}  |  엔진: ${report.summary?.engine_mode || ""}`;
+
+      document.getElementById("mOverall").textContent = `${report.summary.overall_score}점`;
+      document.getElementById("mConsistency").textContent = `${report.summary.consistency_score}점`;
+      document.getElementById("mJdFit").textContent = `${report.summary.jd_fit_score}점`;
+      document.getElementById("mHighRisk").textContent = `${report.summary.high_risk_count}건`;
+      document.getElementById("mVerified").textContent = `${report.summary.verified_count}건`;
+
+      const ratio = report.github_summary?.author_stats?.author_ratio;
+      document.getElementById("ghStatBadge").textContent =
+        ratio !== undefined ? `본인 커밋 기여 비율 ${Math.round(ratio * 100)}%` : "";
+
+      const claims = report.claims || [];
+      selectedClaimId = claims[0]?.claim_id || null;
+      renderClaimsList();
+      renderSelectedClaimDetail();
+
+      // JD Gap Matrix
+      const tbody = document.getElementById("jdMatrixBody");
+      tbody.innerHTML = (report.jd_gap_matrix || []).map((g) => `
+        <tr>
+          <td><strong>${escapeHtml(g.requirement)}</strong></td>
+          <td>${g.mentioned_in_resume ? "✅ 있음" : "❌ 누락"}</td>
+          <td>${g.evidenced_in_github === "yes" ? "✅ 입증" : g.evidenced_in_github === "partial" ? "🟡 부분 입증" : "⬜ 미발견"}</td>
+          <td style="color:#fde68a;">${escapeHtml(g.action)}</td>
+        </tr>
+      `).join("");
+
+      // WikiDocs Prescriptions
+      document.getElementById("rxGrid").innerHTML = (report.wikidocs_prescriptions || []).map((rx) => `
+        <a class="rx-card" href="${escapeHtml(rx.url)}" target="_blank" rel="noopener noreferrer">
+          <div style="font-size:13px; font-weight:900; color:#38bdf8;">📘 ${escapeHtml(rx.title)} ↗</div>
+          <div style="font-size:12px; color:#cbd5e1; margin-top:4px;">${escapeHtml(rx.reason)}</div>
+        </a>
+      `).join("");
+
+      const warnLines = [
+        ...(report.audit_warnings || []),
+        ...(report.github_summary?.snapshot_errors || [])
+      ];
+      document.getElementById("warningsLog").textContent =
+        warnLines.length ? warnLines.join("\n") : "이상 징후 또는 환각 증거 필터링 내역 없음 (깨끗함)";
+      document.getElementById("reportDisclaimer").textContent = report.disclaimer || "";
+
+      sec.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (report.verdict_banner.status === "PASS") {
+        launchCelebrationConfetti();
+      }
+    }
+
+    function filterClaims(filterKey, btnEl) {
+      currentFilter = filterKey;
+      document.querySelectorAll(".fbtn").forEach((b) => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+      renderClaimsList();
+    }
+
+    function renderClaimsList() {
+      const claims = (currentReport?.claims || []).filter((c) => currentFilter === "all" || c.verdict === currentFilter);
+      document.getElementById("claimCountBadge").textContent = `${claims.length}건`;
+      if (!claims.some((c) => c.claim_id === selectedClaimId)) {
+        selectedClaimId = claims[0]?.claim_id || null;
+      }
+      document.getElementById("claimsList").innerHTML = claims.map((c) => {
+        const riskCls = `risk-${c.risk_level || "medium"}`;
+        const bCls = c.risk_level === "high" ? "b-high" : c.risk_level === "low" ? "b-low" : "b-med";
+        const verdictTxt = c.verdict === "verified" ? "✅ 입증" : c.verdict === "contradiction_suspected" ? "🚨 불일치·과장" : "⚠️ 근거 약함";
+        return `
+          <div class="claim-item ${riskCls} ${c.claim_id === selectedClaimId ? "selected" : ""}" onclick="selectClaim('${c.claim_id}')">
+            <span class="badge ${bCls}">${verdictTxt}</span>
+            <div style="font-size:11px; color:#94a3b8; margin-bottom:2px;">${escapeHtml(c.source_section || "서류 주장")}</div>
+            <div class="claim-txt">${escapeHtml(c.original_text)}</div>
+          </div>
+        `;
+      }).join("") || `<div style="font-size:12px; color:#94a3b8; padding:12px;">해당 필터 조건의 항목이 없습니다.</div>`;
+    }
+
+    function selectClaim(id) {
+      selectedClaimId = id;
+      renderClaimsList();
+      renderSelectedClaimDetail();
+    }
+
+    function renderSelectedClaimDetail() {
+      const claim = (currentReport?.claims || []).find((c) => c.claim_id === selectedClaimId);
+      const evPanel = document.getElementById("evidencePanel");
+      const crPanel = document.getElementById("critiquePanel");
+      if (!claim) {
+        evPanel.innerHTML = `<div style="color:#94a3b8; font-size:13px;">좌측에서 서류 주장을 선택하세요.</div>`;
+        crPanel.innerHTML = "";
+        return;
+      }
+
+      const evs = claim.evidence || [];
+      if (evs.length === 0) {
+        evPanel.innerHTML = `
+          <div style="background:#090e1c; border:1px dashed rgba(251,191,36,0.45); border-radius:10px; padding:16px; font-size:13px; color:#fde68a;">
+            ⚠️ 연결된 GitHub 코드 스냅샷이 없거나, 후처리 환각 검증기(evidence_verifier)에 의해 근거 불충분으로 처리되었습니다.<br><br>
+            <span style="color:#cbd5e1; font-size:12px;">비개발/사업부 검증 항목이거나, 실제 레포지토리에 관련 구현·의존성을 보강해야 합니다.</span>
+          </div>
+        `;
+      } else {
+        evPanel.innerHTML = evs.map((ev) => {
+          const lines = String(ev.snippet || "").split("\n");
+          const hlSet = new Set(ev.highlight_lines || []);
+          const sLine = Number(ev.start_line || 1);
+          const lineHtml = lines.map((ln, idx) => {
+            const no = sLine + idx;
+            const hlCls = hlSet.has(no) ? (ev.evidence_status === "supporting" ? "hl-good" : "hl-bad") : "";
+            return `<div class="code-line ${hlCls}"><span class="ln-no">${no}</span><span class="ln-code">${escapeHtml(ln)}</span></div>`;
+          }).join("");
+          return `
+            <div class="code-card">
+              <div class="code-head">
+                <span>📄 ${escapeHtml(ev.file_path)} (${escapeHtml(ev.commit_sha || "HEAD")})</span>
+                <a href="${escapeHtml(ev.github_url || "#")}" target="_blank" rel="noopener noreferrer">GitHub 열기 ↗</a>
+              </div>
+              <div class="code-pre">${lineHtml}</div>
+              <div style="padding:8px 12px; font-size:12px; color:#cbd5e1; background:#0b1224; border-top:1px solid #1e293b;">
+                💡 ${escapeHtml(ev.note || "")}
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      const rewritten = claim.rewrite_guide?.rewritten_claim || "";
+      const todos = claim.rewrite_guide?.code_or_readme_todos || [];
+      const fups = claim.follow_up_questions || [];
+
+      crPanel.innerHTML = `
+        <div class="critique-box">
+          <div style="font-weight:900; color:var(--rose); margin-bottom:4px;">🔍 무엇이 문제인가? (교차검증 지적)</div>
+          <div>${escapeHtml(claim.critique || "")}</div>
+        </div>
+        <div class="tab-row">
+          <button id="tabRwBtn" class="tbtn active" onclick="switchRightTab('rw')">✏️ 서류 수정안 (Before→After)</button>
+          <button id="tabTodoBtn" class="tbtn" onclick="switchRightTab('todo')">🛠️ 코드·README TODO (${todos.length})</button>
+        </div>
+        <div id="tabRwBox" class="rewrite-box">
+          <div style="font-size:11.5px; color:var(--dawn-gold); font-weight:800; margin-bottom:6px;">🌅 합격 도약을 위한 추천 수정 문장</div>
+          <div id="rwText">${escapeHtml(rewritten)}</div>
+          <button class="btn-ghost" style="margin-top:8px;" onclick="copyRewrite()">📋 수정 문장 복사</button>
+        </div>
+        <div id="tabTodoBox" class="rewrite-box" style="display:none;">
+          <ul style="padding-left:18px; font-size:12.5px; line-height:1.7;">
+            ${todos.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}
+          </ul>
+        </div>
+        <div style="margin-top:12px;">
+          <div style="font-size:12.5px; font-weight:900; color:var(--sky-cyan);">🎯 예상 압박 면접 꼬리질문</div>
+          ${fups.map((q) => `
+            <div class="q-item">
+              <div style="font-weight:800; color:#f8fafc;">Q. ${escapeHtml(q.question)}</div>
+              <div style="font-size:11.5px; color:#94a3b8; margin-top:4px;">핵심 방어 포인트: ${(q.key_points || []).map(escapeHtml).join(" · ")}</div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function switchRightTab(tab) {
+      document.getElementById("tabRwBtn").classList.toggle("active", tab === "rw");
+      document.getElementById("tabTodoBtn").classList.toggle("active", tab === "todo");
+      document.getElementById("tabRwBox").style.display = tab === "rw" ? "block" : "none";
+      document.getElementById("tabTodoBox").style.display = tab === "todo" ? "block" : "none";
+    }
+
+    function copyRewrite() {
+      const txt = document.getElementById("rwText")?.textContent || "";
+      navigator.clipboard?.writeText(txt);
+      alert("수정 제안 문장을 클립보드에 복사했습니다!");
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function openOnboarding(force) {
+      const today = new Date().toISOString().slice(0, 10);
+      if (!force && localStorage.getItem("dmdg_cross_audit_hide_onboard_date") === today) return;
+      document.getElementById("onboardModal").classList.add("open");
+    }
+
+    function closeOnboarding() {
+      if (document.getElementById("hideTodayCheck").checked) {
+        localStorage.setItem("dmdg_cross_audit_hide_onboard_date", new Date().toISOString().slice(0, 10));
+      }
+      document.getElementById("onboardModal").classList.remove("open");
+    }
+
+    function launchCelebrationConfetti() {
+      const canvas = document.getElementById("confettiCanvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ["#34d399", "#fde047", "#38bdf8", "#ff7a90"];
+      const parts = Array.from({ length: 90 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 120,
+        vx: (Math.random() - 0.5) * 5,
+        vy: 3 + Math.random() * 5,
+        sz: 6 + Math.random() * 6,
+        c: colors[Math.floor(Math.random() * colors.length)],
+        life: 0,
+      }));
+      let frame = 0;
+      function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        parts.forEach((p) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.08;
+          ctx.fillStyle = p.c;
+          ctx.fillRect(p.x, p.y, p.sz, p.sz * 0.6);
+        });
+        frame++;
+        if (frame < 110) requestAnimationFrame(tick);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      openOnboarding(false);
+    });
+  </script>
+</body>
+</html>
