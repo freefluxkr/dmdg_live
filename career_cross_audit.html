@@ -372,36 +372,39 @@
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
-      background: rgba(15, 23, 42, 0.92);
-      border: 1px solid rgba(251, 191, 36, 0.35);
-      border-radius: 12px;
-      padding: 12px 16px;
+      gap: 12px;
+      background: linear-gradient(135deg, rgba(14, 116, 144, 0.28), rgba(15, 23, 42, 0.96));
+      border: 2px solid rgba(56, 189, 248, 0.72);
+      border-radius: 14px;
+      padding: 15px 20px;
       margin-bottom: 16px;
+      box-shadow: 0 10px 28px rgba(6, 182, 212, 0.16);
     }
-    .doc-btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .doc-btn-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .btn-doc-view {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(52, 211, 153, 0.18));
-      border: 1px solid rgba(56, 189, 248, 0.55);
-      color: #e0f2fe;
-      font-weight: 800;
-      font-size: 12.5px;
-      padding: 8px 14px;
-      border-radius: 9px;
+      background: linear-gradient(135deg, #38bdf8, #34d399);
+      border: none;
+      color: #04111f;
+      font-weight: 900;
+      font-size: 14px;
+      padding: 12px 22px;
+      border-radius: 10px;
       cursor: pointer;
+      box-shadow: 0 8px 22px rgba(56, 189, 248, 0.35);
+      transition: 0.15s ease;
     }
-    .btn-doc-view:hover { border-color: var(--emerald); color: #fff; }
+    .btn-doc-view:hover { transform: translateY(-1px); filter: brightness(1.06); }
     .btn-doc-pdf {
-      background: rgba(30, 41, 59, 0.95);
-      border: 1px solid rgba(251, 191, 36, 0.55);
-      color: #fde68a;
+      background: rgba(251, 191, 36, 0.16);
+      border: 1.5px solid #fbbf24;
+      color: #fef08a;
       font-weight: 800;
-      font-size: 12.5px;
-      padding: 8px 14px;
-      border-radius: 9px;
+      font-size: 13.5px;
+      padding: 12px 18px;
+      border-radius: 10px;
       cursor: pointer;
     }
-    .btn-doc-pdf:hover { background: rgba(251, 191, 36, 0.15); }
+    .btn-doc-pdf:hover { background: rgba(251, 191, 36, 0.26); }
     .report-doc-modal {
       max-width: 920px;
       width: 100%;
@@ -457,7 +460,7 @@
     <div class="trust-strip">
       <div class="trust-left">
         <span class="pill-badge">ZERO-RETENTION · AI PERSONA</span>
-        <span>🔒 원문·코드 미저장(즉시 파기) &amp; 브라우저 PII 자동 마스킹 | ⚠️ 실제 인사담당자가 아닌 AI 시뮬레이션 페르소나입니다</span>
+        <span>🔒 원문·코드 미저장(즉시 파기) &amp; 브라우저 개인정보(전화·이메일) 자동 가림 | ⚠️ 실제 인사담당자가 아닌 AI 시뮬레이션 페르소나입니다</span>
       </div>
       <div class="trust-links">
         <button class="btn-ghost" onclick="openOnboarding(true)">📖 사용 안내</button>
@@ -490,7 +493,7 @@
     <section class="card">
       <div class="card-title">
         <span>1. 지원 정보 및 서류 · GitHub 포트폴리오 입력</span>
-        <span id="piiPreviewPill" class="pii-pill">🛡️ PII 자동 마스킹 대기 (전화·이메일·주민번호 비식별)</span>
+        <span id="piiPreviewPill" class="pii-pill">🛡️ 개인정보(전화·이메일·주민번호) 자동 가림 대기</span>
       </div>
 
       <div class="form-grid">
@@ -523,7 +526,7 @@
               <div style="font-size:11px; color:#94a3b8; margin-top:4px;">브라우저 내부에서 PDF·DOCX·PPTX·MD 텍스트를 추출·마스킹하며 원본 파일은 서버로 전송하지 않습니다.</div>
               <div id="uploadedFilesList" class="chip-row"></div>
             </div>
-            <button class="btn-ghost" type="button" onclick="applyPiiMaskToTextarea()">🛡️ 지금 PII 마스킹 적용</button>
+            <button class="btn-ghost" type="button" onclick="applyPiiMaskToTextarea()" title="이력서 속 전화번호·이메일·주민번호를 [PHONE]/[EMAIL]/[RRN]으로 미리 가려줍니다">🛡️ 개인정보(전화·이메일) 미리 가리기</button>
           </div>
           <textarea id="resumeInput" oninput="updatePiiStatus()" placeholder="이력서, 경력기술서, 포트폴리오 텍스트를 붙여넣거나 위 파일 선택으로 업로드하세요."></textarea>
         </div>
@@ -590,17 +593,22 @@
     <!-- Report Workspace -->
     <section id="reportSection">
       <div id="verdictBanner" class="verdict-banner theme-hope">
-        <div id="verdictTitle" class="verdict-title"></div>
-        <div id="verdictSub" class="verdict-sub"></div>
-        <div id="personaMeta" style="margin-top:8px; font-size:12px; color:#bae6fd;"></div>
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
+          <div style="flex:1; min-width:260px;">
+            <div id="verdictTitle" class="verdict-title"></div>
+            <div id="verdictSub" class="verdict-sub"></div>
+            <div id="personaMeta" style="margin-top:8px; font-size:12px; color:#bae6fd;"></div>
+          </div>
+          <button type="button" class="btn-doc-view" style="padding:10px 16px; font-size:13px;" onclick="openReportDocModal()">📄 종합 리포트 열기 ↗</button>
+        </div>
       </div>
 
       <div class="doc-toolbar">
-        <div style="font-size:12.5px; color:#cbd5e1;">
-          📄 <strong>종합 교차검증 리포트 문서</strong> · <span style="color:var(--emerald); font-weight:800;">~2026.12.31 웹 열람 전액 무료</span> / <span style="color:var(--dawn-gold);">2027.01.01부터 PDF 다운로드 유료화</span>
+        <div style="font-size:13px; color:#e2e8f0;">
+          📄 <strong>종합 교차검증 리포트 문서</strong> · <span style="color:var(--emerald); font-weight:900;">~2026.12.31 웹 열람 전액 무료</span> / <span style="color:var(--dawn-gold);">2027.01.01부터 PDF 다운로드 유료화</span>
         </div>
         <div class="doc-btn-row">
-          <button type="button" class="btn-doc-view" onclick="openReportDocModal()">📄 종합 리포트 문서 보기 (A4 웹 뷰어)</button>
+          <button type="button" class="btn-doc-view" onclick="openReportDocModal()">📄 종합 리포트 문서 보기 (6각형 그래프 · A4 무료)</button>
           <button id="btnDownloadCrossAuditPdf" type="button" class="btn-doc-pdf" onclick="downloadCrossAuditPdf()">🔒 종합 리포트 PDF 다운로드 (2027.01.01 오픈)</button>
         </div>
       </div>
@@ -737,11 +745,11 @@
       const res = maskPiiClient(document.getElementById("resumeInput").value);
       const pill = document.getElementById("piiPreviewPill");
       if (res.total > 0) {
-        pill.textContent = `🛡️ 자동 마스킹 대상 감지: 전화 ${res.phone} · 이메일 ${res.email} · 주민 ${res.rrn} (전송 시 비식별 처리)`;
+        pill.textContent = `🛡️ 개인정보 자동 가림 감지: 전화 ${res.phone} · 이메일 ${res.email} · 주민 ${res.rrn} (전송 시 가림 처리)`;
         pill.style.background = "rgba(251, 191, 36, 0.16)";
         pill.style.color = "#fde68a";
       } else {
-        pill.textContent = "🛡️ PII 비식별 확인 완료 (전화·이메일·주민번호 노출 없음)";
+        pill.textContent = "🛡️ 개인정보(전화·이메일·주민번호) 자동 가림 확인 완료";
         pill.style.background = "rgba(52, 211, 153, 0.14)";
         pill.style.color = "#34d399";
       }
