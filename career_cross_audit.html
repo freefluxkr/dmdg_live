@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DMDG RedPen × A.C.E.S — 이력서·GitHub·기업 JD 3자 교차검증 콘솔</title>
   <link rel="icon" type="image/png" href="./assets/dmdg_logo_emblem.png">
-  <!-- PDF.js for 100% Client-Side PDF Parsing (Zero-Retention) -->
+  <!-- PDF.js, Mammoth (.docx), JSZip (.pptx) for 100% Client-Side Parsing (Zero-Retention) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <!-- html2pdf.js for Client-Side A4 Comprehensive Report PDF Export (Unlocked 2027.01.01) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
@@ -514,20 +516,35 @@
 
       <div class="form-grid-2">
         <div>
-          <label for="resumeInput">자소서 · 이력서 원문 * (또는 아래 .pdf / .md / .txt 업로드)</label>
+          <label for="resumeInput">자소서 · 이력서 · 포트폴리오 문서 * (.pdf / .docx / .pptx / .md / .txt 업로드 지원)</label>
           <div class="upload-box">
             <div>
-              <input id="resumeFilesInput" type="file" accept=".pdf,.md,.markdown,.txt" multiple style="font-size:12px;">
-              <div style="font-size:11px; color:#94a3b8; margin-top:4px;">브라우저 내부에서 PDF/MD 텍스트를 추출·마스킹하며 원본 파일은 업로드하지 않습니다.</div>
+              <input id="resumeFilesInput" type="file" accept=".pdf,.docx,.pptx,.md,.markdown,.txt" multiple style="font-size:12px;">
+              <div style="font-size:11px; color:#94a3b8; margin-top:4px;">브라우저 내부에서 PDF·DOCX·PPTX·MD 텍스트를 추출·마스킹하며 원본 파일은 서버로 전송하지 않습니다.</div>
+              <div id="uploadedFilesList" class="chip-row"></div>
             </div>
             <button class="btn-ghost" type="button" onclick="applyPiiMaskToTextarea()">🛡️ 지금 PII 마스킹 적용</button>
           </div>
-          <textarea id="resumeInput" oninput="updatePiiStatus()" placeholder="이력서, 경력기술서, 자기소개서 내용을 붙여넣거나 파일을 선택하세요."></textarea>
+          <textarea id="resumeInput" oninput="updatePiiStatus()" placeholder="이력서, 경력기술서, 포트폴리오 텍스트를 붙여넣거나 위 파일 선택으로 업로드하세요."></textarea>
         </div>
 
         <div>
-          <label for="jdInput">지원 직무 채용공고(JD) 주요 요구사항</label>
-          <textarea id="jdInput" style="min-height:110px; margin-bottom:10px;" placeholder="채용 공고의 주요 업무, 필수/우대 요건을 붙여넣으면 JD 갭 매트릭스 정확도가 올라갑니다."></textarea>
+          <label for="jdInput">지원 직무 채용공고(JD) 주요 요구사항 (텍스트 또는 화면 캡처 Ctrl+V 복붙 가능)</label>
+          <textarea id="jdInput" style="min-height:110px; margin-bottom:8px;" placeholder="채용 공고 텍스트를 입력하거나, 캡처한 JD 이미지를 이 입력창에 바로 Ctrl+V로 붙여넣으세요!"></textarea>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; background:#080d1a; border:1px dashed rgba(56,189,248,0.35); border-radius:8px; padding:7px 10px;">
+            <span style="font-size:11.5px; color:#bae6fd;">🖼️ JD 화면 캡처 Ctrl+V 붙여넣기 또는 이미지 첨부 (Gemini Vision 자동 분석)</span>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <input id="jdImageInput" type="file" accept="image/png,image/jpeg,image/webp" style="display:none;">
+              <button type="button" class="btn-ghost" style="padding:4px 9px; font-size:11px;" onclick="document.getElementById('jdImageInput').click()">📎 이미지 선택</button>
+            </div>
+          </div>
+          <div id="jdImagePreview" style="display:none; margin-bottom:10px; background:#080d1a; border:1px solid rgba(251,191,36,0.45); border-radius:10px; padding:8px 10px; align-items:center; justify-content:space-between; gap:10px;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <img id="jdThumbImg" alt="JD 캡처 미리보기" style="width:68px; height:44px; object-fit:cover; border-radius:6px; border:1px solid #334155;">
+              <div style="font-size:11.5px; color:#fde68a;"><strong>✅ JD 캡처 이미지 첨부됨</strong><div id="jdImageMeta" style="font-size:10.5px; color:#94a3b8;"></div></div>
+            </div>
+            <button type="button" class="btn-ghost" style="padding:4px 8px; font-size:11px;" onclick="clearJdImage()">✕ 제거</button>
+          </div>
 
           <div class="form-grid-2" style="margin-bottom:0;">
             <div>
@@ -565,7 +582,7 @@
             ② 본 심사관은 실제 기업 인사담당자가 아닌 AI 시뮬레이션 페르소나입니다. ③ 사내 비공개 기밀·특허·비밀번호는 제외했습니다.
           </span>
         </label>
-        <button id="runAuditBtn" type="button" class="btn-primary" onclick="executeCrossAudit()">🔍 3자 교차검증 실행</button>
+        <button id="runAuditBtn" type="button" class="btn-primary" onclick="executeCrossAudit()">🔍 3자 교차검증 실행 (3단계 · 보통)</button>
       </div>
       <div id="statusMsg" style="margin-top:10px; font-size:12.5px; color:var(--sky-cyan); display:none;"></div>
     </section>
@@ -690,10 +707,18 @@
 
   <script>
     const AUDIT_ENDPOINT = "https://us-central1-dmdg-live.cloudfunctions.net/runCareerCrossAudit";
+    const STRICTNESS_LABELS = {
+      1: "1단계 · 아주 부드럽게",
+      2: "2단계 · 부드럽게",
+      3: "3단계 · 보통",
+      4: "4단계 · 깐깐하게",
+      5: "5단계 · 아주 깐깐하게"
+    };
     let currentStrictness = 3;
     let currentReport = null;
     let currentFilter = "all";
     let selectedClaimId = null;
+    let jdImageData = null;
 
     if (window.pdfjsLib) {
       pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -733,34 +758,123 @@
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
       const chunks = [];
+      const chipNames = [];
       for (const f of files) {
         const name = f.name.toLowerCase();
-        if (name.endsWith(".pdf") && window.pdfjsLib) {
-          const buf = await f.arrayBuffer();
-          const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-          const pages = [];
-          for (let p = 1; p <= pdf.numPages; p++) {
-            const page = await pdf.getPage(p);
-            const tc = await page.getTextContent();
-            pages.push(tc.items.map((it) => it.str).join(" "));
+        try {
+          if (name.endsWith(".pdf") && window.pdfjsLib) {
+            const buf = await f.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+            const pages = [];
+            for (let p = 1; p <= pdf.numPages; p++) {
+              const page = await pdf.getPage(p);
+              const tc = await page.getTextContent();
+              pages.push(tc.items.map((it) => it.str).join(" "));
+            }
+            chunks.push(`=== 파일: ${f.name} ===\n${pages.join("\n")}`);
+            chipNames.push(`📕 ${f.name}`);
+          } else if (name.endsWith(".docx") && window.mammoth) {
+            const buf = await f.arrayBuffer();
+            const resDoc = await mammoth.extractRawText({ arrayBuffer: buf });
+            chunks.push(`=== 파일: ${f.name} ===\n${resDoc.value || ""}`);
+            chipNames.push(`📘 ${f.name}`);
+          } else if (name.endsWith(".pptx") && window.JSZip) {
+            const buf = await f.arrayBuffer();
+            const zip = await JSZip.loadAsync(buf);
+            const slideKeys = Object.keys(zip.files)
+              .filter((k) => /^ppt\/slides\/slide\d+\.xml$/i.test(k))
+              .sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0]));
+            const slidesTxt = [];
+            for (const sk of slideKeys) {
+              const xmlStr = await zip.files[sk].async("string");
+              const doc = new DOMParser().parseFromString(xmlStr, "application/xml");
+              const textNodes = Array.from(doc.getElementsByTagName("a:t")).map((n) => n.textContent || "");
+              if (textNodes.length) {
+                slidesTxt.push(`[Slide ${sk.match(/\d+/)[0]}] ${textNodes.join(" ")}`);
+              }
+            }
+            chunks.push(`=== 포트폴리오 PPTX: ${f.name} ===\n${slidesTxt.join("\n")}`);
+            chipNames.push(`📙 ${f.name}`);
+          } else {
+            const txt = await f.text();
+            chunks.push(`=== 파일: ${f.name} ===\n${txt}`);
+            chipNames.push(`📄 ${f.name}`);
           }
-          chunks.push(`=== 파일: ${f.name} ===\n${pages.join("\n")}`);
-        } else {
-          const txt = await f.text();
-          chunks.push(`=== 파일: ${f.name} ===\n${txt}`);
+        } catch (err) {
+          alert(`파일 파싱 오류 (${f.name}): ${err.message}`);
         }
       }
       const res = maskPiiClient(chunks.join("\n\n"));
       const area = document.getElementById("resumeInput");
       area.value = (area.value.trim() ? area.value.trim() + "\n\n" : "") + res.maskedText;
+      const listEl = document.getElementById("uploadedFilesList");
+      if (listEl) {
+        listEl.innerHTML = chipNames.map((n) => `<span class="pick-chip active">${escapeHtml(n)}</span>`).join("");
+      }
       updatePiiStatus();
     });
+
+    function processJdImageFile(file) {
+      if (!file || !file.type.startsWith("image/")) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 1500;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const cw = Math.round(img.width * scale);
+          const ch = Math.round(img.height * scale);
+          const canvas = document.createElement("canvas");
+          canvas.width = cw;
+          canvas.height = ch;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, cw, ch);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+          const b64 = dataUrl.split(",")[1];
+          jdImageData = { mimeType: "image/jpeg", base64: b64 };
+          document.getElementById("jdThumbImg").src = dataUrl;
+          document.getElementById("jdImageMeta").textContent = `${cw}×${ch}px · 약 ${Math.round(b64.length * 0.75 / 1024)}KB`;
+          document.getElementById("jdImagePreview").style.display = "flex";
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearJdImage() {
+      jdImageData = null;
+      document.getElementById("jdImagePreview").style.display = "none";
+      document.getElementById("jdImageInput").value = "";
+    }
+
+    document.getElementById("jdInput").addEventListener("paste", (e) => {
+      const items = Array.from(e.clipboardData?.items || []);
+      const imgItem = items.find((it) => it.type && it.type.startsWith("image/"));
+      if (imgItem) {
+        e.preventDefault();
+        const blob = imgItem.getAsFile();
+        if (blob) processJdImageFile(blob);
+      }
+    });
+
+    document.getElementById("jdImageInput").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (file) processJdImageFile(file);
+    });
+
+    function updateExecuteBtnLabel() {
+      const btn = document.getElementById("runAuditBtn");
+      if (btn && !btn.disabled) {
+        btn.textContent = `🔍 3자 교차검증 실행 (${STRICTNESS_LABELS[currentStrictness] || "3단계 · 보통"})`;
+      }
+    }
 
     function setStrictness(lvl) {
       currentStrictness = lvl;
       document.querySelectorAll(".strict-btn").forEach((b) => {
         b.classList.toggle("active", Number(b.dataset.lvl) === lvl);
       });
+      updateExecuteBtnLabel();
     }
 
     const DEMO_REPORTS = {
@@ -1036,6 +1150,8 @@
             department: document.getElementById("departmentInput").value.trim(),
             position: document.getElementById("positionInput").value.trim(),
             jd_text: document.getElementById("jdInput").value.trim(),
+            jd_image_base64: jdImageData ? jdImageData.base64 : "",
+            jd_image_mime: jdImageData ? jdImageData.mimeType : "",
             resume_text: masked.maskedText,
             github_repos: repos,
             github_username: document.getElementById("githubUserInput").value.trim(),
@@ -1054,7 +1170,7 @@
         statusMsg.textContent = `⚠️ 교차검증 요청 오류: ${err.message} (상단 데모 버튼으로 즉시 UI를 체험할 수 있습니다)`;
       } finally {
         btn.disabled = false;
-        btn.textContent = "🔍 3자 교차검증 실행";
+        updateExecuteBtnLabel();
       }
     }
 
@@ -1390,8 +1506,76 @@
       return Date.now() >= PDF_DOWNLOAD_UNLOCK_MS;
     }
 
+    function deriveFallbackRadar6(report) {
+      if (report.radar_6axis) return report.radar_6axis;
+      const sum = report.summary || {};
+      const claims = report.claims || [];
+      const high = sum.high_risk_count || 0;
+      const ver = sum.verified_count || 0;
+      const clamp = (n) => Math.max(20, Math.min(98, Math.round(n)));
+      return {
+        jd_fit: clamp(sum.jd_fit_score || 65),
+        code_consistency: clamp(sum.consistency_score || 65),
+        company_fit: clamp((sum.jd_fit_score || 65) - high * 14 + 12),
+        problem_solving: clamp(((sum.overall_score || 65) + ver * 6)),
+        evidence_strength: clamp(50 + ver * 18 - high * 8),
+        doc_security: clamp(90 - high * 18)
+      };
+    }
+
+    function buildHexagonRadarSvg(radar) {
+      const axes = [
+        { key: "jd_fit", label: "직무·JD 적합도" },
+        { key: "code_consistency", label: "서류-코드 정합성" },
+        { key: "company_fit", label: "기업·사업부 이해" },
+        { key: "problem_solving", label: "문제해결·깊이" },
+        { key: "evidence_strength", label: "정량·증빙력" },
+        { key: "doc_security", label: "완성도·보안" }
+      ];
+      const cx = 170, cy = 140, R = 92;
+      const pt = (idx, ratio) => {
+        const ang = (-Math.PI / 2) + (idx * (2 * Math.PI / 6));
+        return [cx + R * ratio * Math.cos(ang), cy + R * ratio * Math.sin(ang)];
+      };
+      const ringSvg = [0.33, 0.66, 1.0].map((r) => {
+        const pts = axes.map((_, i) => pt(i, r).map((v) => v.toFixed(1)).join(",")).join(" ");
+        return `<polygon points="${pts}" fill="none" stroke="rgba(148,163,184,0.28)" stroke-width="1" />`;
+      }).join("");
+      const axisLines = axes.map((_, i) => {
+        const [x, y] = pt(i, 1.0);
+        return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(148,163,184,0.24)" stroke-width="1" />`;
+      }).join("");
+      const dataCoords = axes.map((ax, i) => pt(i, (Number(radar[ax.key] || 50)) / 100));
+      const polyPts = dataCoords.map((c) => `${c[0].toFixed(1)},${c[1].toFixed(1)}`).join(" ");
+      const dots = dataCoords.map((c) => `<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="4" fill="#fde047" stroke="#0f172a" stroke-width="1.5" />`).join("");
+      const labels = axes.map((ax, i) => {
+        const [x, y] = pt(i, 1.24);
+        const anchor = Math.abs(x - cx) < 8 ? "middle" : (x > cx ? "start" : "end");
+        const val = Number(radar[ax.key] || 0);
+        return `<text x="${x.toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="${anchor}" fill="#e2e8f0" font-size="10.5" font-weight="700">${ax.label} (${val})</text>`;
+      }).join("");
+
+      return `
+        <svg viewBox="0 0 340 280" width="100%" style="max-width:340px; height:auto; display:block; margin:0 auto;">
+          <defs>
+            <linearGradient id="hexGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45" />
+              <stop offset="100%" stop-color="#34d399" stop-opacity="0.38" />
+            </linearGradient>
+          </defs>
+          ${ringSvg}
+          ${axisLines}
+          <polygon points="${polyPts}" fill="url(#hexGrad)" stroke="#38bdf8" stroke-width="2" />
+          ${dots}
+          ${labels}
+        </svg>
+      `;
+    }
+
     function buildComprehensiveDocHtml(report) {
       const p = report.dynamic_persona || {};
+      const radar = deriveFallbackRadar6(report);
+      const radarSvg = buildHexagonRadarSvg(radar);
       const claimsHtml = (report.claims || []).map((c, idx) => {
         const verdictLabel = c.verdict === "verified" ? "✅ 입증 완료" : c.verdict === "contradiction_suspected" ? "🚨 불일치·과장 의심" : "⚠️ 근거 약함";
         const evSummary = (c.evidence || []).map((ev) => `${ev.file_path} (L${ev.start_line}~L${ev.end_line}): ${ev.note || ""}`).join(" | ");
@@ -1435,6 +1619,20 @@
           <div style="font-size:12.5px; color:#e2e8f0; margin-top:4px;">${escapeHtml(report.verdict_banner?.headline || "")}</div>
           <div style="margin-top:8px; font-size:12.5px; color:#7dd3fc; font-weight:700;">
             종합 ${report.summary?.overall_score ?? "-"}점 · 서류-코드 정합성 ${report.summary?.consistency_score ?? "-"}점 · JD 적합도 ${report.summary?.jd_fit_score ?? "-"}점 · 고위험 ${report.summary?.high_risk_count ?? 0}건
+          </div>
+        </div>
+        <div class="a4-section" style="display:grid; grid-template-columns:1.1fr 0.9fr; gap:14px; align-items:center;">
+          <div>
+            <h4 style="color:#34d399; margin-bottom:6px;">0. 6각형 인재상 역량 밸런스 (RedPen × A.C.E.S 6-Axis)</h4>
+            ${radarSvg}
+          </div>
+          <div style="background:#090e1c; border:1px solid #233048; border-radius:10px; padding:12px; font-size:12px; line-height:1.8;">
+            <div>🎯 <strong>직무·JD 적합도:</strong> ${radar.jd_fit}점</div>
+            <div>🔗 <strong>서류-코드 정합성:</strong> ${radar.code_consistency}점</div>
+            <div>🏢 <strong>기업·사업부 이해:</strong> ${radar.company_fit}점</div>
+            <div>⚙️ <strong>문제해결·기술깊이:</strong> ${radar.problem_solving}점</div>
+            <div>📊 <strong>정량성과·증빙력:</strong> ${radar.evidence_strength}점</div>
+            <div>🛡️ <strong>문서완성·보안의식:</strong> ${radar.doc_security}점</div>
           </div>
         </div>
         <div class="a4-section">
@@ -1499,6 +1697,7 @@
         if (b2) b2.textContent = "📄 PDF 다운로드 (A4)";
       }
       syncExampleChips();
+      updateExecuteBtnLabel();
       openOnboarding(false);
     });
   </script>

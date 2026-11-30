@@ -7,6 +7,7 @@ const {
   collectGitHubSnapshot,
   buildDynamicPersona,
   verifyEvidenceAgainstSnapshot,
+  sanitizeInlineImage,
   runCrossAudit,
 } = require("./cross_audit_engine");
 
@@ -103,6 +104,17 @@ async function main() {
   assert(snap.repos.includes("octocat/Hello-World"));
   assert(snap.snippets.length >= 1);
   console.log(`[PASS] Test 6: Live GitHub API collector (${snap.snippets.length} snippets, ${snap.commits.length} commits)`);
+
+  // 7. 6-Axis Radar & Image Sanitization Checks
+  assert(report.radar_6axis && typeof report.radar_6axis === "object");
+  for (const k of ["jd_fit", "code_consistency", "company_fit", "problem_solving", "evidence_strength", "doc_security"]) {
+    const v = report.radar_6axis[k];
+    assert(typeof v === "number" && v >= 0 && v <= 100, `Invalid radar score for ${k}: ${v}`);
+  }
+  assert.strictEqual(sanitizeInlineImage("data:image/svg+xml;base64,AAAA", "image/svg+xml"), null);
+  const okImg = sanitizeInlineImage("data:image/png;base64,iVBORw0KGgo=", "image/png");
+  assert(okImg && okImg.mimeType === "image/png" && okImg.data === "iVBORw0KGgo=");
+  console.log("[PASS] Test 7: 6-Axis Radar & JD image sanitization");
 }
 
 main().catch((err) => {

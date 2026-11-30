@@ -689,14 +689,60 @@ function matchWikidocsPrescriptions(resumeText, jdText, claims, detScan) {
   return out.slice(0, 4);
 }
 
-async function callGeminiJson(model, systemPrompt, userPayload, apiKey) {
+const ALLOWED_IMAGE_MIMES = new Set(["image/png", "image/jpeg", "image/webp"]);
+
+function sanitizeInlineImage(base64Raw, mimeRaw) {
+  const b64 = String(base64Raw || "").replace(/^data:[^;]+;base64,/, "").replace(/\s+/g, "");
+  const mime = String(mimeRaw || "").trim().toLowerCase();
+  if (!b64 || !ALLOWED_IMAGE_MIMES.has(mime)) return null;
+  if (b64.length > 3 * 1024 * 1024) return null;
+  if (!/^[A-Za-z0-9+/=]+$/.test(b64)) return null;
+  return { mimeType: mime, data: b64 };
+}
+
+function computeRadar6Axis(summary, claims, detScan, persona) {
+  const clamp = (n) => Math.max(15, Math.min(99, Math.round(n)));
+  const total = Math.max(1, (claims || []).length);
+  const verified = (claims || []).filter((c) => c.verdict === "verified").length;
+  const contradicted = (claims || []).filter((c) => c.verdict === "contradiction_suspected").length;
+
+  const jdFit = clamp(summary.jd_fit_score || 60);
+  const codeConsistency = clamp(summary.consistency_score || 60);
+  const companyFit = clamp(
+    90 - (detScan.company_red_flags?.length || 0) * 28 - contradicted * 6 + (persona.preset_matched ? 4 : 0)
+  );
+  const problemSolving = clamp(
+    Math.round((jdFit * 0.5 + codeConsistency * 0.5)) - (detScan.single_commit_dump ? 12 : 0)
+  );
+  const evidenceStrength = clamp(
+    45 + Math.round((verified / total) * 45) - (detScan.has_github_data ? 0 : 12) + (detScan.author_ratio ? Math.round(detScan.author_ratio * 8) : 0)
+  );
+  const docSecurity = clamp(
+    94 - (detScan.secret_alerts?.length || 0) * 35 - (detScan.company_red_flags?.length || 0) * 14 - contradicted * 5
+  );
+
+  return {
+    jd_fit: jdFit,
+    code_consistency: codeConsistency,
+    company_fit: companyFit,
+    problem_solving: problemSolving,
+    evidence_strength: evidenceStrength,
+    doc_security: docSecurity,
+  };
+}
+
+async function callGeminiJson(model, systemPrompt, userPayload, apiKey, inlineImage = null) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+  const parts = [{ text: JSON.stringify(userPayload) }];
+  if (inlineImage) {
+    parts.push({ inlineData: { mimeType: inlineImage.mimeType, data: inlineImage.data } });
+  }
   const resp = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: systemPrompt }] },
-      contents: [{ parts: [{ text: JSON.stringify(userPayload) }] }],
+      contents: [{ parts }],
       generationConfig: {
         temperature: 0.2,
         responseMimeType: "application/json",
@@ -739,12 +785,12 @@ async function callGroqJson(systemPrompt, userPayload, apiKey) {
   return JSON.parse(txt);
 }
 
-async function callFreeLlmWithFallback({ systemPrompt, userPayload, geminiApiKey, groqApiKey }) {
+async function callFreeLlmWithFallback({ systemPrompt, userPayload, geminiApiKey, groqApiKey, inlineImage = null }) {
   const errors = [];
   if (geminiApiKey) {
     for (const model of ["gemini-2.5-flash", "gemini-2.0-flash"]) {
       try {
-        const parsed = await callGeminiJson(model, systemPrompt, userPayload, geminiApiKey);
+        const parsed = await callGeminiJson(model, systemPrompt, userPayload, geminiApiKey, inlineImage);
         return { modelUsed: model, data: parsed, errors };
       } catch (err) {
         errors.push(err.message);
@@ -955,6 +1001,7 @@ async function runCrossAudit(input, envSecrets = {}) {
   const department = String(input.department || "").trim();
   const position = String(input.position || "").trim();
   const jdText = String(input.jd_text || "").trim();
+  const inlineImage = sanitizeInlineImage(input.jd_image_base64, input.jd_image_mime);
   const strictnessLevel = Number(input.strictness_level || 3);
 
   const piiResult = maskPii(input.resume_text || "");
@@ -983,7 +1030,7 @@ async function runCrossAudit(input, envSecrets = {}) {
 검증 강도(${persona.strictness.badge}): ${persona.strictness.tone}
 
 [중요 규칙]
-1. 제출된 이력서 문장, GitHub 스냅샷(스니펫/커밋/의존성), 지원 기업/부서 JD, 그리고 사전 정량 스캔 결과(deterministic_scan)를 3자 교차 검증하세요.
+1. 제출된 이력서 문장, GitHub 스냅샷(스니펫/커밋/의존성), 지원 기업/부서 JD${inlineImage ? "(첨부된 JD 화면 캡처 이미지 포함)" : ""}, 그리고 사전 정량 스캔 결과(deterministic_scan)를 3자 교차 검증하세요.
 2. 스냅샷에 존재하지 않는 파일, 라인 번호, 코드를 절대 지어내지 마세요.
 3. 반드시 아래 JSON 스키마로만 응답하세요:
 {
@@ -1055,6 +1102,7 @@ async function runCrossAudit(input, envSecrets = {}) {
     userPayload,
     geminiApiKey: envSecrets.geminiApiKey || "",
     groqApiKey: envSecrets.groqApiKey || "",
+    inlineImage,
   });
 
   const rawResult = (llmRes.data && Array.isArray(llmRes.data.claims) && llmRes.data.claims.length > 0)
@@ -1064,15 +1112,18 @@ async function runCrossAudit(input, envSecrets = {}) {
   const { verifiedClaims, warnings } = verifyEvidenceAgainstSnapshot(rawResult.claims, snapshot);
   const jdGapMatrix = Array.isArray(rawResult.jd_gap_matrix) ? rawResult.jd_gap_matrix : [];
   const { summary, verdict_banner } = computeScoresAndBanner(verifiedClaims, jdGapMatrix, detScan, persona, llmRes.modelUsed);
+  const radar6Axis = computeRadar6Axis(summary, verifiedClaims, detScan, persona);
   const prescriptions = matchWikidocsPrescriptions(piiResult.maskedText, jdText, verifiedClaims, detScan);
 
   return {
     audit_id: `aud_${crypto.randomBytes(6).toString("hex")}`,
     generated_at: new Date().toISOString(),
     strictness_level: persona.strictness.level,
+    jd_image_used: Boolean(inlineImage),
     dynamic_persona: persona,
     verdict_banner,
     summary,
+    radar_6axis: radar6Axis,
     claims: verifiedClaims,
     jd_gap_matrix: jdGapMatrix,
     deterministic_findings: detScan,
@@ -1102,5 +1153,7 @@ module.exports = {
   runDeterministicCrossScan,
   verifyEvidenceAgainstSnapshot,
   matchWikidocsPrescriptions,
+  sanitizeInlineImage,
+  computeRadar6Axis,
   runCrossAudit,
 };

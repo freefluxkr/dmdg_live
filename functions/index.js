@@ -1426,6 +1426,8 @@ exports.runCareerCrossAudit = onRequest({
       department,
       position,
       jd_text: String(body.jd_text || ""),
+      jd_image_base64: String(body.jd_image_base64 || ""),
+      jd_image_mime: String(body.jd_image_mime || ""),
       resume_text: resumeText,
       github_repos: Array.isArray(body.github_repos) ? body.github_repos : [],
       github_username: String(body.github_username || ""),
