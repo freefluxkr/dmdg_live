@@ -156,6 +156,20 @@
     }
     input[type="text"]:focus, textarea:focus { border-color: var(--sky-cyan); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18); }
     textarea { min-height: 150px; resize: vertical; line-height: 1.5; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+    .pick-chip {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.30);
+      color: #bae6fd;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.12s ease;
+    }
+    .pick-chip:hover { border-color: var(--dawn-gold); color: #fde68a; background: rgba(251, 191, 36, 0.12); }
+    .pick-chip.active { border-color: var(--dawn-gold); background: rgba(251, 191, 36, 0.22); color: #fef08a; }
 
     /* File Upload + PII Indicator */
     .upload-box {
@@ -400,16 +414,22 @@
 
       <div class="form-grid">
         <div>
-          <label for="companyInput">지원 회사명 * (동적 페르소나 자동 전환)</label>
-          <input id="companyInput" type="text" placeholder="예: 도시바 코리아, LG CNS, 삼성SDS, 카카오페이">
+          <label for="companyInput">지원 회사명 * (동적 페르소나 자동 전환 · 예시 클릭/선택 가능)</label>
+          <input id="companyInput" list="companyExamples" type="text" oninput="syncExampleChips()" placeholder="예: 도시바 코리아, LG CNS, 삼성SDS, 카카오페이">
+          <datalist id="companyExamples"></datalist>
+          <div id="companyChips" class="chip-row"></div>
         </div>
         <div>
-          <label for="departmentInput">지원 부서 / 사업부</label>
-          <input id="departmentInput" type="text" placeholder="예: 엔터프라이즈 스토리지 영업, D&A사업부, 결제플랫폼">
+          <label for="departmentInput">지원 부서 / 사업부 (예시 클릭 또는 직접 입력)</label>
+          <input id="departmentInput" list="deptExamples" type="text" oninput="highlightChipMatch('deptChips', this.value)" placeholder="예: 반도체, 스토리지 사업부, D&A사업부, 결제플랫폼">
+          <datalist id="deptExamples"></datalist>
+          <div id="deptChips" class="chip-row"></div>
         </div>
         <div>
-          <label for="positionInput">희망 직무</label>
-          <input id="positionInput" type="text" placeholder="예: 백엔드 엔지니어, AI 엔지니어, B2B 기술영업">
+          <label for="positionInput">희망 직무 (예시 클릭 또는 직접 입력)</label>
+          <input id="positionInput" list="positionExamples" type="text" oninput="highlightChipMatch('positionChips', this.value)" placeholder="예: B2B 기술영업, 백엔드 엔지니어, AI 엔지니어">
+          <datalist id="positionExamples"></datalist>
+          <div id="positionChips" class="chip-row"></div>
         </div>
       </div>
 
@@ -872,6 +892,7 @@
       document.getElementById("githubReposInput").value = p.inputs.repos;
       document.getElementById("githubUserInput").value = p.inputs.user;
       setStrictness(p.report.strictness_level);
+      syncExampleChips();
       updatePiiStatus();
       renderReport(p.report);
     }
@@ -1170,7 +1191,99 @@
       requestAnimationFrame(tick);
     }
 
+    const COMPANY_CATALOG = [
+      "도시바 코리아", "LG CNS", "삼성SDS", "카카오페이", "토스", "NAVER", "현대오토에버"
+    ];
+
+    const PRESET_ROLE_MAP = [
+      {
+        match: /도시바|toshiba/i,
+        depts: ["스토리지 사업부", "반도체·전자부품 사업부", "엔터프라이즈 B2B 영업", "FAE 기술지원팀", "영업기획·SCM"],
+        positions: ["B2B 기술영업", "어카운트 매니저(AM)", "FAE 엔지니어", "솔루션 프리세일즈", "OEM 영업기획"]
+      },
+      {
+        match: /lg\s*cns|엘지씨엔에스/i,
+        depts: ["D&A사업부", "클라우드사업부(AM)", "스마트팩토리·AI센터", "금융·공공DX사업부"],
+        positions: ["AI 에이전트 엔지니어", "데이터·MLOps 엔지니어", "클라우드 백엔드 엔지니어", "아키텍트(TA)"]
+      },
+      {
+        match: /삼성\s*sds|samsungsds/i,
+        depts: ["Gen.AI사업팀(FabriX)", "클라우드서비스사업부(SCP)", "솔루션사업부(Brity)", "물류/ERP사업부"],
+        positions: ["생성형 AI 엔지니어", "보안 RAG 아키텍트", "클라우드 백엔드 개발", "MLOps/LLMOps 엔지니어"]
+      },
+      {
+        match: /카카오페이|토스|toss|kakaopay/i,
+        depts: ["결제플랫폼팀", "코어뱅킹·정산팀", "데이터플랫폼팀", "보안·FDS팀"],
+        positions: ["백엔드 엔지니어", "분산시스템/결제 코어 개발", "데이터 엔지니어", "QA/테스트 자동화"]
+      },
+      {
+        match: /네이버|naver/i,
+        depts: ["검색·HyperCLOVA X", "네이버클라우드 플랫폼", "웹·프론트엔드 코어", "데이터 플랫폼"],
+        positions: ["백엔드 엔지니어", "AI/ML 리서치 엔지니어", "프론트엔드 엔지니어", "분산 스토리지 엔지니어"]
+      },
+      {
+        match: /현대오토에버|autoever/i,
+        depts: ["차량SW(SDV) 플랫폼", "커넥티드카 클라우드(CCS)", "스마트팩토리", "엔터프라이즈 IT"],
+        positions: ["모빌리티 백엔드 엔지니어", "임베디드/SDV SW 개발", "클라우드 인프라 엔지니어", "데이터 플랫폼 개발"]
+      }
+    ];
+
+    const DEFAULT_DEPTS = [
+      "AI / D&A사업부", "클라우드 / 플랫폼팀", "백엔드 / 코어개발", "반도체 / 스토리지 사업부", "B2B 엔터프라이즈 영업", "데이터 / MLOps팀", "보안 / 인프라팀"
+    ];
+    const DEFAULT_POSITIONS = [
+      "백엔드 엔지니어", "AI / LLM 에이전트 엔지니어", "B2B 기술영업", "프론트엔드 / 풀스택", "데이터 / MLOps 엔지니어", "FAE / 솔루션 아키텍트", "PM / 서비스 기획"
+    ];
+
+    function highlightChipMatch(containerId, currentVal) {
+      const target = String(currentVal || "").trim().toLowerCase();
+      document.querySelectorAll(`#${containerId} .pick-chip`).forEach((btn) => {
+        btn.classList.toggle("active", target && btn.dataset.val.toLowerCase() === target);
+      });
+    }
+
+    function pickExample(inputId, value) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      el.value = value;
+      if (inputId === "companyInput") {
+        syncExampleChips();
+      } else if (inputId === "departmentInput") {
+        highlightChipMatch("deptChips", value);
+      } else if (inputId === "positionInput") {
+        highlightChipMatch("positionChips", value);
+      }
+    }
+
+    function renderChipGroup(containerId, listId, inputId, items, currentVal) {
+      const container = document.getElementById(containerId);
+      const datalist = document.getElementById(listId);
+      if (datalist) {
+        datalist.innerHTML = items.map((it) => `<option value="${escapeHtml(it)}"></option>`).join("");
+      }
+      if (container) {
+        container.innerHTML = items.map((it) =>
+          `<button type="button" class="pick-chip" data-val="${escapeHtml(it)}" onclick="pickExample('${inputId}', '${escapeHtml(it).replace(/'/g, "\\'")}')">${escapeHtml(it)}</button>`
+        ).join("");
+        highlightChipMatch(containerId, currentVal);
+      }
+    }
+
+    function syncExampleChips() {
+      const compVal = document.getElementById("companyInput").value;
+      const deptVal = document.getElementById("departmentInput").value;
+      const posVal = document.getElementById("positionInput").value;
+      const matched = PRESET_ROLE_MAP.find((p) => p.match.test(compVal));
+      const depts = matched ? matched.depts : DEFAULT_DEPTS;
+      const positions = matched ? matched.positions : DEFAULT_POSITIONS;
+
+      renderChipGroup("companyChips", "companyExamples", "companyInput", COMPANY_CATALOG, compVal);
+      renderChipGroup("deptChips", "deptExamples", "departmentInput", depts, deptVal);
+      renderChipGroup("positionChips", "positionExamples", "positionInput", positions, posVal);
+    }
+
     window.addEventListener("DOMContentLoaded", () => {
+      syncExampleChips();
       openOnboarding(false);
     });
   </script>
