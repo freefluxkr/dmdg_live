@@ -904,8 +904,9 @@ body.theme-light .hero-title, body.theme-sepia .hero-title {
 </style>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📚</text></svg>">
   <link rel="stylesheet" href="css/dmdg_payment_modal.css">
+  <link rel="stylesheet" href="./assets/dmdg_theme7.css?v=20261130">
 </head>
-<body class="theme-dark">
+<body class="theme-light t7-novels">
 
   <!-- Reading Progress Bar -->
   <div id="reader-progress" class="reader-progress-bar"></div>
@@ -927,7 +928,7 @@ body.theme-light .hero-title, body.theme-sepia .hero-title {
         <a href="https://books.dmdg-live.com/" class="nav-btn" style="text-decoration:none;">📚 위키북스</a>
         <!-- Theme Dropdown Button -->
         <button id="btn-theme-toggle" class="nav-btn" title="테마 변경 (단축키: T)">
-          <span id="theme-icon">🌙</span> <span id="theme-label">다크</span>
+          <span id="theme-icon">🎨</span> <span id="theme-label">Theme 7</span>
         </button>
         <!-- Fullscreen Button -->
         <button id="btn-fullscreen" class="nav-btn" title="전체화면 전환">
@@ -947,7 +948,7 @@ body.theme-light .hero-title, body.theme-sepia .hero-title {
         <p class="hero-desc">
           아키텍트 제로, 설계자들, 삶은 개구리 트릴로지, 소년공 연작부터 2027 지정학 팩션·미식 인문기행까지 <strong>순수 소설 28편</strong>을<br>
           다국어(KO·EN·JA·FR·ID·ES) 전환 및 AI 오디오북 낭독으로 몰입감 있게 감상하세요. (기술 서적은 📚 <a href="https://books.dmdg-live.com/" style="color:var(--accent-gold); font-weight:700;">위키북스</a>에서 별도 제공)<br>
-          <span style="display:inline-block; margin-top:6px; font-size:0.82rem; color:#94a3b8;">📱 아이폰(iOS)에서 낭독 소리가 들리지 않으면 측면 무음 스위치를 해제하거나 알림/미디어 소리를 켜주세요.</span>
+          <span style="display:inline-block; margin-top:6px; font-size:0.82rem; color:#CBD5E1;">📱 아이폰(iOS)에서 낭독 소리가 들리지 않으면 측면 무음 스위치를 해제하거나 알림/미디어 소리를 켜주세요.</span>
         </p>
 
         <!-- Filter Chips -->
@@ -1065,9 +1066,9 @@ body.theme-light .hero-title, body.theme-sepia .hero-title {
     currentNovel: null,
     currentChapterIdx: 0,
     themeIndex: 0,
-    themes: ['theme-dark', 'theme-sepia', 'theme-light', 'theme-oled'],
-    themeNames: ['다크', '세피아', '라이트', 'OLED'],
-    themeIcons: ['🌙', '📜', '☀️', '⚫'],
+    themes: ['theme-light', 'theme-sepia', 'theme-dark', 'theme-oled'],
+    themeNames: ['Theme 7', '세피아', '다크', 'OLED'],
+    themeIcons: ['🎨', '📜', '🌙', '⚫'],
     fontSize: 18, // px
     tts: {
       synth: window.speechSynthesis || null,
@@ -1159,7 +1160,7 @@ body.theme-light .hero-title, body.theme-sepia .hero-title {
 
   // ── Theme Management ─────────────────────────────────────────────────────
   function applyTheme() {
-    document.body.className = STATE.themes[STATE.themeIndex];
+    document.body.className = STATE.themes[STATE.themeIndex] + ' t7-novels';
     el.themeIcon.textContent = STATE.themeIcons[STATE.themeIndex];
     el.themeLabel.textContent = STATE.themeNames[STATE.themeIndex];
     Storage.setItem('dmdg_novel_theme', STATE.themes[STATE.themeIndex]);
@@ -1243,6 +1244,13 @@ body.theme-light .hero-title, body.theme-sepia .hero-title {
     filteredNovels.forEach(novel => {
       const card = document.createElement('article');
       card.className = 'book-card';
+      const _gid = String(novel.id || ''), _gcat = String(novel.category || '');
+      card.dataset.genre = (_gcat.includes('healing') || _gid.includes('temple')) ? 'gourmet-jade'
+        : (_gcat.includes('travel') || _gid.includes('kisa')) ? 'gourmet-sunset'
+        : /boiled|mirror|silent|protocol/.test(_gid) ? 'thriller-crimson'
+        : /ieodo|zero/.test(_gid) ? 'epic-teal'
+        : /silence_council|soot_starlight|wolf|sun/.test(_gid) ? 'chronicle-sunset'
+        : 'series-indigo';
       const c = novel.color || { from: '#1e293b', to: '#0f172a', accent: '#f59e0b', glow: 'rgba(245,158,11,0.2)' };
       card.style.setProperty('--cover-from', c.from || '#1e293b');
       card.style.setProperty('--cover-to', c.to || '#0f172a');
@@ -1868,6 +1876,7 @@ body.theme-light .hero-title, body.theme-sepia .hero-title {
   <script src="js/dmdg_security.js"></script>
   <script src="js/dmdg_paywall_notice.js"></script>
   <script src="js/dmdg_payment.js"></script>
+<script src="https://dmdg-live.com/assets/dmdg_common.js" defer></script>
 </body>
 </html>
 

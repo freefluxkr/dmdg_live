@@ -13,6 +13,15 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Chart.js 4.4.1 for YouTube Studio-style Interactive Analytics -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style id="dmdg-theme7-admin">
+    /* Theme 7 탭 패널별 좌측/상단 강조 컬러 코딩 */
+    #panel-overview > section:first-of-type { border-top: 4px solid #6366f1; }
+    #panel-revenue > section:first-of-type { border-top: 4px solid #F06E28; }
+    #panel-content > section:first-of-type { border-top: 4px solid #14b8a6; }
+    #panel-assessment > section:first-of-type { border-top: 4px solid #a855f7; }
+    #panel-academy > section:first-of-type { border-top: 4px solid #38bdf8; }
+    #panel-aicap > section:first-of-type { border-top: 4px solid #10b981; }
+  </style>
 
   <link
     href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&family=Pretendard:wght@300;400;500;600;700;800&display=swap"
@@ -256,9 +265,15 @@
           class="tip-bottom flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3.5 py-2 bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 rounded-lg text-xs font-bold border border-sky-500/35 transition-colors whitespace-nowrap">
           <i data-lucide="scroll-text" class="w-3.5 h-3.5"></i> AntiGravity IDE 작업 일지
         </a>
+        <a href="https://audit.dmdg-live.com/"
+          data-tooltip="이력서·GitHub·기업 JD 3자 교차검증 서비스(RedPen × A.C.E.S)로 이동합니다."
+          title="RedPen × A.C.E.S 채용 3자 교차검증(audit.dmdg-live.com)으로 이동합니다."
+          class="tip-bottom flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3.5 py-2 bg-orange-500/15 hover:bg-orange-500/25 text-orange-300 rounded-lg text-xs font-bold border border-orange-500/35 transition-colors whitespace-nowrap">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> 🔴 채용 교차검증
+        </a>
         <a href="https://dmdg-live.com/"
           data-tooltip="일반 사용자에게 보이는 DMDG LIVE 대표 메인 포털로 이동합니다."
-          title="DMDG LIVE 대표 메인 포털(index.html)로 이동합니다."
+          title="DMDG LIVE 대표 메인 포털(/)로 이동합니다."
           class="tip-bottom flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold border border-slate-700 transition-colors whitespace-nowrap">
           <i data-lucide="external-link" class="w-3.5 h-3.5"></i> 포털 열기
         </a>
@@ -1875,7 +1890,7 @@
               class="px-3.5 py-2 bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-500/30 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all">
               <i data-lucide="download" class="w-3.5 h-3.5"></i> 성적표 CSV 내보내기
             </button>
-            <a href="sim_lgcns_pre_assessment.html" target="_blank"
+            <a href="sim_lgcns_pre_assessment" target="_blank"
               class="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-md transition-all">
               <i data-lucide="external-link" class="w-3.5 h-3.5"></i> 웹 시뮬레이터 응시
             </a>
@@ -2282,6 +2297,50 @@
          TAB PANEL 7: AICAP 인사고과 (AICAP HRIS & OmniGuard Bridge)
          ========================================================================= -->
     <div id="panel-aicap" class="studio-tab-panel hidden space-y-8">
+      <!-- 사내 인사·조직·관제 4종 통합 허브 (Theme 7 삼색 컬러 코딩) -->
+      <section class="glass-card-elevated p-5 sm:p-6 border border-slate-700/70">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/35 text-indigo-300 text-[11px] font-bold">🏛️ 사내 1대 관제 · HR &amp; Ops Hub</span>
+            <h2 class="text-base sm:text-lg font-black text-white mt-1.5">인사 · 조직 · 업무 관제 4종 퀵런처</h2>
+          </div>
+          <span class="text-[11px] text-slate-400">Theme 7 기능별 색상 구분 적용</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <a href="https://aicap.dmdg-live.com/" target="_blank" rel="noopener noreferrer"
+            class="block p-4 rounded-xl bg-teal-950/50 hover:bg-teal-900/50 border-2 border-teal-500/45 transition-all">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-extrabold text-teal-300">📊 AICAP 인사고과</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-200 font-bold">HRIS</span>
+            </div>
+            <p class="text-[11px] text-slate-300 leading-relaxed">사원별 AI 활용 역량(TIR/TTA), Shadow AI 탐지 및 6축 인사고과</p>
+          </a>
+          <a href="https://aicap.dmdg-live.com/office" target="_blank" rel="noopener noreferrer"
+            class="block p-4 rounded-xl bg-indigo-950/55 hover:bg-indigo-900/55 border-2 border-indigo-500/45 transition-all">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-extrabold text-indigo-300">🏢 AI 가상 오피스</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 font-bold">OFFICE</span>
+            </div>
+            <p class="text-[11px] text-slate-300 leading-relaxed">19석 AI 회의실, 에이전트 실시간 협업 도트 오피스 관제</p>
+          </a>
+          <a href="https://chronicle.dmdg-live.com/" target="_blank" rel="noopener noreferrer"
+            class="block p-4 rounded-xl bg-sky-950/50 hover:bg-sky-900/50 border-2 border-sky-500/45 transition-all">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-extrabold text-sky-300">📝 Chronicle 작업 일지</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 font-bold">LOG</span>
+            </div>
+            <p class="text-[11px] text-slate-300 leading-relaxed">AntiGravity IDE Git 커밋·에이전트 브리핑·군집 타임라인</p>
+          </a>
+          <a href="https://audit.dmdg-live.com/" target="_blank" rel="noopener noreferrer"
+            class="block p-4 rounded-xl bg-orange-950/45 hover:bg-orange-900/45 border-2 border-orange-500/45 transition-all">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-extrabold text-orange-300">🔴 RedPen 교차검증</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-200 font-bold">AUDIT</span>
+            </div>
+            <p class="text-[11px] text-slate-300 leading-relaxed">지원자 이력서·GitHub·기업 JD 3자 교차검증 채용 도구</p>
+          </a>
+        </div>
+      </section>
       <section class="glass-card-elevated p-5 sm:p-6 border border-emerald-500/25">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
           <div>
@@ -5342,6 +5401,7 @@
       document.body.removeChild(a);
     };
   </script>
+<script src="https://dmdg-live.com/assets/dmdg_common.js" defer></script>
 </body>
 
 </html>

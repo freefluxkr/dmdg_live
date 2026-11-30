@@ -540,8 +540,9 @@
     }
     
   </style>
+  <link rel="stylesheet" href="./assets/dmdg_theme7.css?v=20261130">
 </head>
-<body>
+<body class="t7-aces">
 
   <div class="container">
 
@@ -559,7 +560,7 @@
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
         <span style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; font-weight: 700; font-size: 11px; padding: 3px 8px; border-radius: 4px; border: 1px solid rgba(56, 189, 248, 0.3);">DMDG Enterprise HR-Tech</span>
         <div style="display: flex; gap: 12px; align-items: center;">
-          <a href="career_cross_audit.html" style="background: rgba(251, 191, 36, 0.14); border: 1px solid rgba(251, 191, 36, 0.45); color: #fde68a; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; text-decoration: none;">🔍 서류×GitHub 3자 교차검증 (RedPen)</a>
+          <a href="https://audit.dmdg-live.com/" class="t7-audit-pill">🔍 서류×GitHub 3자 교차검증 (RedPen)</a>
           <a href="https://dmdg-live.com/" style="color: #38bdf8; font-size: 12px; text-decoration: none;">🏛️ 메인 포털로 돌아가기</a>
         </div>
       </div>
@@ -884,21 +885,21 @@
             <h4 style="color:#38bdf8;">🚗 심화 1: 자율주행 레이크하우스</h4>
             <span>총 30문항 · Kafka·HDFS·Hive·DNN</span>
           </div>
-          <a href="exam_smartcar_lakehouse.html" target="_blank" class="exam-link-btn">시험 응시하기 ➔</a>
+          <a href="exam_smartcar_lakehouse" target="_blank" class="exam-link-btn">시험 응시하기 ➔</a>
         </div>
         <div class="exam-mini-card" style="border-color: rgba(16, 185, 129, 0.45);">
           <div>
             <h4 style="color:#34d399;">🕸️ 심화 2: FastMCP·GraphRAG</h4>
             <span>총 30문항 · Linux·Neo4j·Hybrid RRF</span>
           </div>
-          <a href="exam_graphrag_mcp.html" target="_blank" class="exam-link-btn">시험 응시하기 ➔</a>
+          <a href="exam_graphrag_mcp" target="_blank" class="exam-link-btn">시험 응시하기 ➔</a>
         </div>
         <div class="exam-mini-card" style="border-color: rgba(168, 85, 247, 0.45);">
           <div>
             <h4 style="color:#d8b4fe;">🧠 심화 3: 지속 메모리 &amp; 모델 정렬</h4>
             <span>총 30문항 · Temporal KG·QLoRA·DPO</span>
           </div>
-          <a href="exam_continual_memory.html" target="_blank" class="exam-link-btn">시험 응시하기 ➔</a>
+          <a href="exam_continual_memory" target="_blank" class="exam-link-btn">시험 응시하기 ➔</a>
         </div>
       </div>
 
@@ -1061,8 +1062,8 @@
               </div>
               <h2 style="color: #ffffff; font-size: 20px; font-weight: 800; margin-bottom: 6px;" id="topJobName">-</h2>
               <p style="color: #cbd5e1; font-size: 13px; line-height: 1.5; margin-bottom: 12px;" id="topJobDesc">-</p>
-              <div style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(6, 182, 212, 0.3); border-radius: 8px; padding: 8px 12px;">
-                <span style="color: #38bdf8; font-size: 12px; font-weight: 600;" id="topJobSkills">-</span>
+              <div class="hero-skills-box" style="background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.30); border-radius: 8px; padding: 8px 12px;">
+                <span style="color: #FFFFFF; font-size: 12px; font-weight: 700;" id="topJobSkills">-</span>
               </div>
             </div>
 
@@ -1348,15 +1349,15 @@
         document.getElementById('tabModeOfficial').classList.remove('active');
         if (tagQuick) {
           tagQuick.innerHTML = '✅ 현재 선택됨: 5분 쾌속 진단 진행 중';
-          tagQuick.style.background = 'rgba(6, 182, 212, 0.2)';
-          tagQuick.style.color = '#38bdf8';
-          tagQuick.style.borderColor = 'rgba(6, 182, 212, 0.4)';
+          tagQuick.style.background = '#EEF2FF';
+          tagQuick.style.color = '#1D2863';
+          tagQuick.style.borderColor = '#C7D2FE';
         }
         if (tagOfficial) {
           tagOfficial.innerHTML = '🔘 클릭 시 전환: 🔒 7대 공인 시험 성적 자동 연동';
-          tagOfficial.style.background = 'rgba(51, 65, 85, 0.5)';
-          tagOfficial.style.color = '#94a3b8';
-          tagOfficial.style.borderColor = '#334155';
+          tagOfficial.style.background = '#F1F5F9';
+          tagOfficial.style.color = '#475569';
+          tagOfficial.style.borderColor = '#CBD5E1';
         }
         document.getElementById('quickAssessmentView').style.display = 'block';
         document.getElementById('officialExamView').style.display = 'none';
@@ -1366,15 +1367,15 @@
         document.getElementById('tabModeOfficial').classList.add('active');
         if (tagQuick) {
           tagQuick.innerHTML = '🔘 클릭 시 전환: 5분 쾌속 진단';
-          tagQuick.style.background = 'rgba(51, 65, 85, 0.5)';
-          tagQuick.style.color = '#94a3b8';
-          tagQuick.style.borderColor = '#334155';
+          tagQuick.style.background = '#F1F5F9';
+          tagQuick.style.color = '#475569';
+          tagQuick.style.borderColor = '#CBD5E1';
         }
         if (tagOfficial) {
           tagOfficial.innerHTML = '✅ 현재 선택됨: 🔒 7대 공인 시험 성적 자동 연동 (수정 불가)';
-          tagOfficial.style.background = 'rgba(16, 185, 129, 0.2)';
-          tagOfficial.style.color = '#34d399';
-          tagOfficial.style.borderColor = 'rgba(16, 185, 129, 0.4)';
+          tagOfficial.style.background = '#ECFBF6';
+          tagOfficial.style.color = '#0D7A6F';
+          tagOfficial.style.borderColor = '#99E2D4';
         }
         document.getElementById('quickAssessmentView').style.display = 'none';
         document.getElementById('officialExamView').style.display = 'block';
@@ -1751,10 +1752,10 @@
               <span style="color: ${readiness.badgeColor}; font-weight: 900; font-size: 15px;">${readiness.tierTitle}</span>
               <span style="background: ${readiness.badgeColor}; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 800;">종합 평균 ${uMean.toFixed(1)}점</span>
             </div>
-            <p style="color: #e2e8f0; font-size: 13.5px; line-height: 1.55; margin: 0 0 8px 0;">${readiness.verdict}</p>
-            <div style="background: rgba(15, 23, 42, 0.6); padding: 8px 12px; border-radius: 6px; font-size: 12.5px; color: #cbd5e1; display: flex; flex-wrap: wrap; gap: 14px;">
-              <span><strong>💡 즉시 집중 과제:</strong> <span style="color: #38bdf8;">${readiness.immediateAction}</span></span>
-              <span><strong>🌱 당장 도전 가능한 입문 트랙:</strong> <span style="color: #34d399; font-weight: 700;">${readiness.realisticEntryRole}</span></span>
+            <p style="color: #1E293B; font-size: 13.5px; line-height: 1.55; margin: 0 0 8px 0;">${readiness.verdict}</p>
+            <div style="background: rgba(255, 255, 255, 0.85); border: 1px solid #DFE6EE; padding: 8px 12px; border-radius: 6px; font-size: 12.5px; color: #334155; display: flex; flex-wrap: wrap; gap: 14px;">
+              <span><strong>💡 즉시 집중 과제:</strong> <span style="color: #1D2863; font-weight: 700;">${readiness.immediateAction}</span></span>
+              <span><strong>🌱 당장 도전 가능한 입문 트랙:</strong> <span style="color: #0D7A6F; font-weight: 700;">${readiness.realisticEntryRole}</span></span>
             </div>
           </div>
         `;
@@ -1792,14 +1793,14 @@
 
       let posHtml = "";
       pos.slice(0, 3).forEach(p => {
-        posHtml += `• <strong style="color: #fff;">${p.name}</strong> (${p.score}점): 기준 대비 <span style="color: #34d399; font-weight: 700;">+${p.diff}점</span>으로 추천 확률을 높였습니다.<br>`;
+        posHtml += `• <strong style="color: #0F172A;">${p.name}</strong> (${p.score}점): 기준 대비 <span style="color: #0D7A6F; font-weight: 700;">+${p.diff}점</span>으로 추천 확률을 높였습니다.<br>`;
       });
       document.getElementById('xaiStrengths').innerHTML = posHtml || "• 고른 균형 역량을 보유하고 있습니다.";
 
       let negHtml = "";
       if (neg.length > 0) {
         neg.slice(0, 2).forEach(n => {
-          negHtml += `• <strong style="color: #fff;">${n.name}</strong> (${n.score}점): 직무 기준 대비 <span style="color: #f87171; font-weight: 700;">${n.diff}점</span> 보완 시 합격선에 진입합니다.<br>`;
+          negHtml += `• <strong style="color: #0F172A;">${n.name}</strong> (${n.score}점): 직무 기준 대비 <span style="color: #DC2626; font-weight: 700;">${n.diff}점</span> 보완 시 합격선에 진입합니다.<br>`;
         });
       } else {
         negHtml = "• 모든 역량이 1순위 직무 기준선을 상회하고 있습니다.";
@@ -1822,8 +1823,8 @@
           const diff = score - top1.scores[i];
           const color = diff >= 0 ? '#10b981' : '#f43f5e';
           gapHtml += `<div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-            <span style="color: #cbd5e1;">${featNames[i]}:</span>
-            <span><span style="color: #94a3b8;">${score}점</span> / 기준 <span style="color: #fff;">${top1.scores[i]}점</span> (<strong style="color: ${color};">${diff >= 0 ? '+' : ''}${diff}점</strong>)</span>
+            <span style="color: #334155; font-weight: 600;">${featNames[i]}:</span>
+            <span><span style="color: #475569;">${score}점</span> / 기준 <span style="color: #0F172A; font-weight: 700;">${top1.scores[i]}점</span> (<strong style="color: ${color};">${diff >= 0 ? '+' : ''}${diff}점</strong>)</span>
           </div>`;
         });
         document.getElementById('jdGapList').innerHTML = gapHtml;
@@ -1892,17 +1893,17 @@
               min: 0,
               max: 100,
               ticks: { display: false, stepSize: 20 },
-              grid: { color: '#1e293b' },
-              angleLines: { color: '#1e293b' },
+              grid: { color: 'rgba(29, 40, 99, 0.14)' },
+              angleLines: { color: 'rgba(29, 40, 99, 0.14)' },
               pointLabels: {
-                color: '#38bdf8',
+                color: '#1D2863',
                 font: { size: 12, family: 'Pretendard', weight: '700' }
               }
             }
           },
           plugins: {
             legend: {
-              labels: { color: '#f1f5f9', font: { size: 12 } },
+              labels: { color: '#0F172A', font: { size: 12, weight: '700' } },
               position: 'bottom'
             }
           }
@@ -1959,5 +1960,6 @@
   </script>
   <script src="js/dmdg_security.js"></script>
   <script src="js/dmdg_paywall_notice.js"></script>
+<script src="https://dmdg-live.com/assets/dmdg_common.js" defer></script>
 </body>
 </html>

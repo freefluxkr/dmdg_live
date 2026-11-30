@@ -656,7 +656,7 @@
   <header class="reader-header">
     <div class="header-inner">
       <div class="header-left">
-        <a href="./index.html" class="nav-btn">← 도서 목록</a>
+        <a href="/" class="nav-btn">← 도서 목록</a>
         <div class="book-header-meta">
           <div class="book-header-title" id="bookTitle">도서 불러오는 중...</div>
           <div class="book-header-sub" id="bookSubtitle">books.dmdg-live.com 독점 열람실</div>
@@ -773,6 +773,7 @@
       pdfDoc: null,
       pdfPageNum: 1,
       pdfScale: 1.2,
+      pdfAutoFit: true,
       pdfLoadedForUserKey: null,
       pdfRenderTask: null,
       currentUser: null,
@@ -985,7 +986,11 @@
     async function ensurePdfLoaded() {
       const userKey = state.currentUser ? state.currentUser.uid : 'anon';
       if (state.pdfDoc && state.pdfLoadedForUserKey === userKey) {
-        await renderPdfPage(state.pdfPageNum);
+        if (state.pdfAutoFit) {
+          await fitPdfWidth();
+        } else {
+          await renderPdfPage(state.pdfPageNum);
+        }
         return;
       }
 
@@ -1036,7 +1041,11 @@
 
         loadingMsg.style.display = 'none';
         canvasWrap.style.display = 'inline-block';
-        await renderPdfPage(state.pdfPageNum);
+        if (state.pdfAutoFit) {
+          await fitPdfWidth();
+        } else {
+          await renderPdfPage(state.pdfPageNum);
+        }
       } catch (err) {
         console.error('PDF load error:', err);
         loadingMsg.textContent = 'PDF 뷰어 로딩 중 오류가 발생했습니다. 2027 웹 리더 미리보기를 이용해 보세요.';
@@ -1092,18 +1101,31 @@
     }
 
     function changePdfZoom(delta) {
+      state.pdfAutoFit = false;
       state.pdfScale = Math.max(0.6, Math.min(2.4, +(state.pdfScale + delta).toFixed(2)));
       renderPdfPage(state.pdfPageNum);
     }
 
     async function fitPdfWidth() {
+      state.pdfAutoFit = true;
       if (!state.pdfDoc) return;
       const page = await state.pdfDoc.getPage(state.pdfPageNum);
       const baseVp = page.getViewport({ scale: 1 });
-      const stageWidth = Math.max(320, document.getElementById('pdfStage').clientWidth - 48);
-      state.pdfScale = Math.max(0.6, Math.min(2.0, +(stageWidth / baseVp.width).toFixed(2)));
+      const stageEl = document.getElementById('pdfStage');
+      const rawWidth = stageEl ? stageEl.clientWidth : window.innerWidth;
+      const stageWidth = Math.max(320, (rawWidth || window.innerWidth) - 48);
+      state.pdfScale = Math.max(0.6, Math.min(2.4, +(stageWidth / baseVp.width).toFixed(2)));
       await renderPdfPage(state.pdfPageNum);
     }
+
+    let pdfResizeTimer = null;
+    window.addEventListener('resize', () => {
+      if (state.mode !== 'pdf' || !state.pdfDoc || !state.pdfAutoFit) return;
+      clearTimeout(pdfResizeTimer);
+      pdfResizeTimer = setTimeout(() => {
+        fitPdfWidth();
+      }, 180);
+    });
 
     function renderWebHeaderMeta() {
       const badge = document.getElementById('webTierBadge');
@@ -1163,7 +1185,7 @@
                 <button type="button" class="btn-cyan" onclick="redeemCode('gateCodeInput')">🎟️ 초대코드 인증</button>
               </div>
               <div style="display:flex; gap:0.6rem; flex-wrap:wrap; margin-top:0.25rem;">
-                <a href="https://dmdg-live.com/store.html" target="_blank" rel="noopener noreferrer" class="btn-cyan" style="flex:1;">💳 단건 / Pro 구독 안내 ↗</a>
+                <a href="https://dmdg-live.com/store" target="_blank" rel="noopener noreferrer" class="btn-cyan" style="flex:1;">💳 단건 / Pro 구독 안내 ↗</a>
                 ${pdfFallbackBtn}
               </div>
             </div>
@@ -1283,5 +1305,6 @@
       }
     });
   </script>
+<script src="https://dmdg-live.com/assets/dmdg_common.js" defer></script>
 </body>
 </html>

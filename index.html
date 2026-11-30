@@ -31,6 +31,21 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
   <script defer src="js/firebase-config.js"></script>
   <script defer src="js/analytics.js"></script>
+  <style id="dmdg-theme7-columns">
+    /* Theme 7 3열 서비스 허브 색상 차별화 (Jade Teal / Deep Indigo / Sunset Orange) */
+    .services-3col-grid .service-column-card { border-top-width: 5px !important; }
+    .services-3col-grid .col-live-apps { border-top-color: #0D7A6F !important; }
+    .services-3col-grid .col-simulators { border-top-color: #3B3E79 !important; }
+    .services-3col-grid .col-tech-books { border-top-color: #F06E28 !important; }
+    .services-3col-grid .col-live-apps .column-title { color: #0D7A6F; }
+    .services-3col-grid .col-simulators .column-title { color: #3B3E79; }
+    .services-3col-grid .col-tech-books .column-title { color: #E05B09; }
+    @media (min-width: 1081px) and (hover: hover) and (pointer: fine) {
+      body.aurora-portal-body .services-3col-grid .col-live-apps .column-title { color: #5eead4; }
+      body.aurora-portal-body .services-3col-grid .col-simulators .column-title { color: #a5b4fc; }
+      body.aurora-portal-body .services-3col-grid .col-tech-books .column-title { color: #fdba74; }
+    }
+  </style>
 </head>
 
 <body class="aurora-portal-body hanji-bento-body">
@@ -83,7 +98,7 @@
     <!-- ── 0. Top Header (2-Row Aurora Glass Header) ────────────────────── -->
     <header class="portal-top-header">
       <div class="header-top-row">
-        <a href="./index.html" class="header-brand-wrap" title="DMDG LIVE 포털 홈">
+        <a href="/" class="header-brand-wrap" title="DMDG LIVE 포털 홈">
           <img src="./assets/dmdg_logo_emblem.png" alt="DMDG 당목담글 정통 엠블럼" class="brand-emblem-circle">
           <div class="brand-title-box">
             <span class="brand-title-dmdg">DMDG(당목담글)</span>
@@ -107,7 +122,7 @@
         <a href="https://malssam.com/" class="nav-pill-btn pill-nav-malssam" title="바른 우리말 AI 사전 &amp; 퀴즈 PWA 바로가기">🗣️ 말쌈관</a>
         <button type="button" onclick="openCareerModal()" class="nav-pill-btn pill-nav-career" title="A.C.E.S 직무 추천 및 역량 진단">🎯 직무진단</button>
         <a href="https://books.dmdg-live.com" class="nav-pill-btn pill-nav-books" title="Hamilton.Kang 실제 위키독스 기술 서적 전체 목록">📚 위키북스</a>
-        <a href="./pdf_vault.html" class="nav-pill-btn pill-nav-books" title="2026.12.31 무료 종료 · 2027 하이브리드 유료화 PDF 보안 열람실">🔐 PDF 열람실</a>
+        <a href="./pdf_vault" class="nav-pill-btn pill-nav-books" title="2026.12.31 무료 종료 · 2027 하이브리드 유료화 PDF 보안 열람실">🔐 PDF 열람실</a>
         <button type="button" onclick="promptAdminAccess()" class="nav-pill-btn pill-nav-admin-off" title="최고 관리자 전용 관제 센터">🔒 관리자</button>
       </nav>
     </header>
@@ -203,9 +218,16 @@
           <h3>🎯 A.C.E.S 6대 IT/AI 직무 추천 &amp; 역량 진단 대시보드</h3>
           <p>DMDG 7대 공인 평가(기초 4대 + 심화 3대 · 490문항) 결과를 기반으로, 구직자의 핵심 역량을 정량화하고 머신러닝 알고리즘으로 최적의 IT/AI 직무를 추천합니다. (PDF 성적표 즉시 발급)</p>
         </div>
-        <button type="button" onclick="openCareerModal()" class="btn-aces-start">
-          <span>🎯 직무 추천 진단 시작하기</span> <span>➔</span>
-        </button>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+          <button type="button" onclick="openCareerModal()" class="btn-aces-start">
+            <span>🎯 직무 추천 진단 시작하기</span> <span>➔</span>
+          </button>
+          <a href="https://audit.dmdg-live.com/" class="btn-aces-start"
+            style="background: linear-gradient(135deg, #F06E28, #ea580c); border-color: rgba(251, 146, 60, 0.7); box-shadow: 0 8px 24px rgba(240, 110, 40, 0.36);"
+            title="이력서·GitHub·기업 JD 3자 교차검증 (RedPen × A.C.E.S)">
+            <span>🔴 RedPen × A.C.E.S 3자 교차검증</span> <span>➔</span>
+          </a>
+        </div>
       </section>
     </div>
 
@@ -283,7 +305,7 @@
               <span class="item-main-name">🔐 PDF 보안 열람실 &amp; 3종 허브</span>
               <span class="item-sub-desc">~2026.12.31 웹 무료 열람 · 2027.01.01 PDF 다운로드 오픈</span>
             </div>
-            <a href="./pdf_vault.html" class="item-action-btn btn-green-action">View ➔</a>
+            <a href="./pdf_vault" class="item-action-btn btn-green-action">View ➔</a>
           </div>
 
           <!-- Hidden Search Extras: Live Web Apps -->
@@ -299,7 +321,7 @@
               <span class="item-main-name">📈 스마트 공급망 SCM MLOps 허브</span>
               <span class="item-sub-desc">AI 에이전트 &amp; SCM 실시간 관제 콘솔</span>
             </div>
-            <a href="./scm_dashboard.html" class="item-action-btn btn-green-action">View ➔</a>
+            <a href="./scm_dashboard" class="item-action-btn btn-green-action">View ➔</a>
           </div>
           <div class="service-item-row dmdg-search-extra" data-keyword="워크스페이스 관제 workspace hub 아키텍처">
             <div class="item-text-info">
@@ -331,7 +353,7 @@
               <span class="item-main-name">🕸️ Neo4j 지식 그래프</span>
               <span class="item-sub-desc">지식 베이스 시각적 탐색 엔진</span>
             </div>
-            <a href="./sim_graphrag.html" class="item-action-btn btn-purple-action">실습 ➔</a>
+            <a href="./sim_graphrag" class="item-action-btn btn-purple-action">실습 ➔</a>
           </div>
           <!-- 2. Docling -->
           <div class="service-item-row" data-keyword="docling 멀티모달 비정형 문서 pdf 구조화 lg cns kg">
@@ -339,7 +361,7 @@
               <span class="item-main-name">📄 Docling 멀티모달</span>
               <span class="item-sub-desc">비정형 문서 AI 구조화 분석</span>
             </div>
-            <a href="./sim_lgcns_kg2_hub.html" class="item-action-btn btn-purple-action">실습 ➔</a>
+            <a href="./sim_lgcns_kg2_hub" class="item-action-btn btn-purple-action">실습 ➔</a>
           </div>
           <!-- 3. pgvector -->
           <div class="service-item-row" data-keyword="pgvector 벡터 db postgresql 임베딩 검색 similarity">
@@ -347,7 +369,7 @@
               <span class="item-main-name">⚡ pgvector 벡터 DB</span>
               <span class="item-sub-desc">초고속 고차원 임베딩 검색</span>
             </div>
-            <a href="./sim_lgcns_kg2_hub.html" class="item-action-btn btn-purple-action">실습 ➔</a>
+            <a href="./sim_lgcns_kg2_hub" class="item-action-btn btn-purple-action">실습 ➔</a>
           </div>
           <!-- 4. AI CCTV -->
           <div class="service-item-row" data-keyword="ai cctv 비전 vision 이상 감지 화재 방재 omni fire defense">
@@ -355,7 +377,7 @@
               <span class="item-main-name">📹 AI CCTV 비전</span>
               <span class="item-sub-desc">실시간 지능형 이상 감지 모델</span>
             </div>
-            <a href="./sim_omni_fire_defense.html" class="item-action-btn btn-purple-action">실습 ➔</a>
+            <a href="./sim_omni_fire_defense" class="item-action-btn btn-purple-action">실습 ➔</a>
           </div>
           <!-- 5. Docker -->
           <div class="service-item-row" data-keyword="docker 컨테이너 샌드박스 sandbox 클라우드 가상화">
@@ -363,7 +385,7 @@
               <span class="item-main-name">🐳 Docker 컨테이너</span>
               <span class="item-sub-desc">클라우드 네이티브 가상화 환경</span>
             </div>
-            <a href="./sim_sandbox_docker.html" class="item-action-btn btn-purple-action">실습 ➔</a>
+            <a href="./sim_sandbox_docker" class="item-action-btn btn-purple-action">실습 ➔</a>
           </div>
 
           <!-- Hidden Search Extras: Deep Learning & Enterprise Simulators -->
@@ -372,126 +394,126 @@
               <span class="item-main-name">🖼️ 01. CNN 합성곱 신경망</span>
               <span class="item-sub-desc">커널 필터와 이미지 특징 맵 추출 시각화</span>
             </div>
-            <a href="./sim_01_cnn.html" class="item-action-btn btn-purple-action">실습 ➔</a>
+            <a href="./sim_01_cnn" class="item-action-btn btn-purple-action">실습 ➔</a>
           </div>
           <div class="service-item-row dmdg-search-extra" data-keyword="maxpooling2d 풀링 다운샘플링 02">
             <div class="item-text-info">
               <span class="item-main-name">📉 02. MaxPooling2D 다운샘플링</span>
               <span class="item-sub-desc">스트라이드 기반 연산량 압축 원리</span>
             </div>
-            <a href="./sim_02_maxpooling2d.html" class="item-action-btn btn-purple-action">실습 ➔</a>
+            <a href="./sim_02_maxpooling2d" class="item-action-btn btn-purple-action">실습 ➔</a>
           </div>
           <div class="service-item-row dmdg-search-extra" data-keyword="flatten dense 완전연결층 텐서 평탄화 03">
             <div class="item-text-info">
               <span class="item-main-name">🧱 03. Flatten &amp; Dense 완전연결층</span>
               <span class="item-sub-desc">다차원 텐서 평탄화 및 분류기 구조</span>
             </div>
-            <a href="./sim_03_flatten_dense.html" class="item-action-btn btn-purple-action">실습 ➔</a>
+            <a href="./sim_03_flatten_dense" class="item-action-btn btn-purple-action">실습 ➔</a>
           </div>
           <div class="service-item-row dmdg-search-extra" data-keyword="softmax relu 활성화함수 비선형 04">
             <div class="item-text-info">
               <span class="item-main-name">⚡ 04. Softmax &amp; ReLU 활성화함수</span>
               <span class="item-sub-desc">비선형성 부여 및 클래스 확률 분포 변환</span>
             </div>
-            <a href="./sim_04_softmax_relu.html" class="item-action-btn btn-purple-action">실습 ➔</a>
+            <a href="./sim_04_softmax_relu" class="item-action-btn btn-purple-action">실습 ➔</a>
           </div>
           <div class="service-item-row dmdg-search-extra" data-keyword="rnn 순환신경망 시계열 05">
             <div class="item-text-info">
               <span class="item-main-name">🔁 05. RNN 순환신경망</span>
               <span class="item-sub-desc">순차 시계열 데이터 기억 은닉층</span>
             </div>
-            <a href="./sim_05_rnn.html" class="item-action-btn btn-purple-action">실습 ➔</a>
+            <a href="./sim_05_rnn" class="item-action-btn btn-purple-action">실습 ➔</a>
           </div>
           <div class="service-item-row dmdg-search-extra" data-keyword="lstm 장단기메모리 게이트 06">
             <div class="item-text-info">
               <span class="item-main-name">🧠 06. LSTM 장단기메모리</span>
               <span class="item-sub-desc">Forget, Input, Output 3대 게이트 작동</span>
             </div>
-            <a href="./sim_06_lstm.html" class="item-action-btn btn-purple-action">실습 ➔</a>
+            <a href="./sim_06_lstm" class="item-action-btn btn-purple-action">실습 ➔</a>
           </div>
           <div class="service-item-row dmdg-search-extra" data-keyword="결정트리 decision tree 엔트로피 지니 불순도 07">
             <div class="item-text-info">
               <span class="item-main-name">🌳 07. 결정트리 (Decision Tree)</span>
               <span class="item-sub-desc">엔트로피 &amp; 지니 불순도 기반 분기 탐색</span>
             </div>
-            <a href="./sim_07_decision_tree.html" class="item-action-btn btn-purple-action">실습 ➔</a>
+            <a href="./sim_07_decision_tree" class="item-action-btn btn-purple-action">실습 ➔</a>
           </div>
           <div class="service-item-row dmdg-search-extra" data-keyword="랜덤 포레스트 random forest 배깅 앙상블 08">
             <div class="item-text-info">
               <span class="item-main-name">🌲 08. 랜덤 포레스트 앙상블</span>
               <span class="item-sub-desc">배깅(Bagging) 및 다수결 투표 예측 원리</span>
             </div>
-            <a href="./sim_08_random_forest.html" class="item-action-btn btn-purple-action">실습 ➔</a>
+            <a href="./sim_08_random_forest" class="item-action-btn btn-purple-action">실습 ➔</a>
           </div>
           <div class="service-item-row dmdg-search-extra" data-keyword="트랜스포머 transformer self attention query key value 16">
             <div class="item-text-info">
               <span class="item-main-name">🚀 11. 트랜스포머 Self-Attention</span>
               <span class="item-sub-desc">Query, Key, Value 행렬 연산 가중치 맵</span>
             </div>
-            <a href="./sim_16_transformer.html" class="item-action-btn btn-purple-action">실습 ➔</a>
+            <a href="./sim_16_transformer" class="item-action-btn btn-purple-action">실습 ➔</a>
           </div>
           <div class="service-item-row dmdg-search-extra" data-keyword="gpt bert 언어 모델 인코더 디코더 17">
             <div class="item-text-info">
               <span class="item-main-name">🤖 09. GPT vs BERT 언어 모델</span>
               <span class="item-sub-desc">인코더(양방향) vs 디코더(자동회귀) 비교</span>
             </div>
-            <a href="./sim_17_gpt_bert.html" class="item-action-btn btn-purple-action">실습 ➔</a>
+            <a href="./sim_17_gpt_bert" class="item-action-btn btn-purple-action">실습 ➔</a>
           </div>
           <div class="service-item-row dmdg-search-extra" data-keyword="gan 생성적 적대 신경망 18">
             <div class="item-text-info">
               <span class="item-main-name">🎨 12. GAN 생성적 적대 신경망</span>
               <span class="item-sub-desc">생성자 vs 판별자 적대적 균형 시뮬레이션</span>
             </div>
-            <a href="./sim_18_gan.html" class="item-action-btn btn-purple-action">실습 ➔</a>
+            <a href="./sim_18_gan" class="item-action-btn btn-purple-action">실습 ➔</a>
           </div>
           <div class="service-item-row dmdg-search-extra" data-keyword="과적합 overfitting 드롭아웃 dropout 정규화 22">
             <div class="item-text-info">
               <span class="item-main-name">🎯 13. 과적합 마스터 (Overfitting)</span>
               <span class="item-sub-desc">드롭아웃, L2 정규화, 얼리스탑 해결책</span>
             </div>
-            <a href="./sim_22_overfitting_master.html" class="item-action-btn btn-purple-action">실습 ➔</a>
+            <a href="./sim_22_overfitting_master" class="item-action-btn btn-purple-action">실습 ➔</a>
           </div>
           <div class="service-item-row dmdg-search-extra" data-keyword="판다스 pandas 피처 스케일링 standardscaler minmaxscaler">
             <div class="item-text-info">
               <span class="item-main-name">📊 14. 판다스 피처 스케일링</span>
               <span class="item-sub-desc">StandardScaler vs MinMaxScaler 데이터 변환</span>
             </div>
-            <a href="./sim_math_18_pandas_scaling.html" class="item-action-btn btn-purple-action">실습 ➔</a>
+            <a href="./sim_math_18_pandas_scaling" class="item-action-btn btn-purple-action">실습 ➔</a>
           </div>
           <div class="service-item-row dmdg-search-extra" data-keyword="자율주행 smartcar lakehouse 레이크하우스">
             <div class="item-text-info">
               <span class="item-main-name">🚗 자율주행 레이크하우스 시뮬레이터</span>
               <span class="item-sub-desc">커넥티드카 텔레메트리 실시간 파이프라인</span>
             </div>
-            <a href="./sim_smartcar_lakehouse.html" class="item-action-btn btn-purple-action">실습 ➔</a>
+            <a href="./sim_smartcar_lakehouse" class="item-action-btn btn-purple-action">실습 ➔</a>
           </div>
           <div class="service-item-row dmdg-search-extra" data-keyword="지속 메모리 continual memory unsloth qlora dpo">
             <div class="item-text-info">
               <span class="item-main-name">♾️ 지속 메모리 × Unsloth QLoRA/DPO</span>
               <span class="item-sub-desc">망각 없는 장기 기억 파인튜닝 엔진</span>
             </div>
-            <a href="./sim_continual_memory.html" class="item-action-btn btn-purple-action">실습 ➔</a>
+            <a href="./sim_continual_memory" class="item-action-btn btn-purple-action">실습 ➔</a>
           </div>
           <div class="service-item-row dmdg-search-extra" data-keyword="mcp 패킷 인스펙터 rea explorer">
             <div class="item-text-info">
               <span class="item-main-name">🔍 REA × MCP 패킷 인스펙터</span>
               <span class="item-sub-desc">JSON-RPC 2.0 도구 호출 프로토콜 추적기</span>
             </div>
-            <a href="./sim_mcp_explorer.html" class="item-action-btn btn-purple-action">실습 ➔</a>
+            <a href="./sim_mcp_explorer" class="item-action-btn btn-purple-action">실습 ➔</a>
           </div>
           <div class="service-item-row dmdg-search-extra" data-keyword="agent 오케스트레이터 multi-agent dag">
             <div class="item-text-info">
               <span class="item-main-name">🕹️ 10. Agent 오케스트레이터</span>
               <span class="item-sub-desc">Multi-Agent 협업 및 DAG 파이프라인 제어</span>
             </div>
-            <a href="./sim_agent_orchestrator.html" class="item-action-btn btn-purple-action">실습 ➔</a>
+            <a href="./sim_agent_orchestrator" class="item-action-btn btn-purple-action">실습 ➔</a>
           </div>
           <div class="service-item-row dmdg-search-extra" data-keyword="lg cns d&a 사전 진단 클라우드 빅데이터">
             <div class="item-text-info">
               <span class="item-main-name">🏢 15. LG CNS D&amp;A 사전 진단</span>
               <span class="item-sub-desc">빅데이터/클라우드 AM 역량 정량 평가</span>
             </div>
-            <a href="./sim_lgcns_pre_assessment.html" class="item-action-btn btn-purple-action">실습 ➔</a>
+            <a href="./sim_lgcns_pre_assessment" class="item-action-btn btn-purple-action">실습 ➔</a>
           </div>
           <div class="service-item-row dmdg-search-extra" data-keyword="마스터 허브 28종 전체 시뮬레이터 master hub">
             <div class="item-text-info">
@@ -570,6 +592,70 @@
       </div>
 
     </section>
+
+    <!-- ── 5. B2B HR & AI Ops 쇼윈도 (소개 전용 · 사내 콘솔은 관리자 분리) ───── -->
+    <section id="b2b-hr-showcase" aria-label="B2B HR &amp; AI 솔루션 쇼윈도" style="margin-top: 28px; margin-bottom: 12px;">
+      <div style="background: rgba(255, 255, 255, 0.96); border: 2px solid #cbd5e1; border-radius: 22px; padding: 24px 22px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14); color: #0f172a;">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px;">
+          <div>
+            <span style="display: inline-block; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: #eef2ff; color: #3B3E79; border: 1px solid #c7d2fe; margin-bottom: 6px;">B2B HR &amp; AI OPS SHOWCASE</span>
+            <h2 style="margin: 0; font-size: 19px; font-weight: 900; color: #1e1b4b;">🏢 기업용 AI 인사 · 오피스 솔루션 (쇼윈도)</h2>
+          </div>
+          <span style="font-size: 12px; color: #475569; font-weight: 600;">대외 안내 전용 · 사내 콘솔은 🔒 관리자 분리</span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px;">
+          <!-- Card 1: AICAP (Jade Teal) -->
+          <div style="background: #ecfdf5; border: 2px solid #0D7A6F; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;">
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span style="font-size: 14px; font-weight: 900; color: #065f46;">📊 AICAP AI 인사고과</span>
+                <span style="font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #0D7A6F; color: #ffffff;">HRIS</span>
+              </div>
+              <p style="margin: 0; font-size: 12.5px; line-height: 1.6; color: #1e293b;">임직원의 실무 AI 활용 역량(TIR·TTA), Shadow AI 보안 탐지, SHAP 기반 6축 직무 적합도 평가 플랫폼입니다.</p>
+            </div>
+            <a href="/business" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 14px; border-radius: 10px; background: #0D7A6F; color: #ffffff; text-decoration: none; font-size: 12.5px; font-weight: 800;">
+              <span>📩 B2B 도입 문의</span><span>➔</span>
+            </a>
+          </div>
+
+          <!-- Card 2: AI 가상 오피스 (Deep Indigo) -->
+          <div style="background: #eef2ff; border: 2px solid #3B3E79; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;">
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span style="font-size: 14px; font-weight: 900; color: #312e81;">🏢 DMDG AI 가상 오피스</span>
+                <span style="font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #3B3E79; color: #ffffff;">ON-PREM</span>
+              </div>
+              <p style="margin: 0; font-size: 12.5px; line-height: 1.6; color: #1e293b;">19석 AI 에이전트 회의실, 부서별 실시간 협업 관제 및 기업 사내망 Docker 온프레미스 구축을 지원합니다.</p>
+            </div>
+            <a href="/business" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 14px; border-radius: 10px; background: #3B3E79; color: #ffffff; text-decoration: none; font-size: 12.5px; font-weight: 800;">
+              <span>📩 온프레미스 문의</span><span>➔</span>
+            </a>
+          </div>
+
+          <!-- Card 3: RedPen x A.C.E.S 교차검증 (Sunset Orange) -->
+          <div style="background: #fff7ed; border: 2px solid #F06E28; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;">
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span style="font-size: 14px; font-weight: 900; color: #9a3412;">🔴 기업 채용 3자 교차검증</span>
+                <span style="font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #F06E28; color: #ffffff;">LIVE 체험</span>
+              </div>
+              <p style="margin: 0; font-size: 12.5px; line-height: 1.6; color: #1e293b;">지원자 이력서 · GitHub 실무 코드 · 기업 JD를 RedPen × A.C.E.S 엔진으로 즉시 교차 검증합니다.</p>
+            </div>
+            <a href="https://audit.dmdg-live.com/" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 14px; border-radius: 10px; background: #F06E28; color: #ffffff; text-decoration: none; font-size: 12.5px; font-weight: 800;">
+              <span>🚀 교차검증 바로 체험</span><span>➔</span>
+            </a>
+          </div>
+        </div>
+
+        <div style="margin-top: 14px; padding: 10px 14px; border-radius: 12px; background: #f8fafc; border: 1px solid #e2e8f0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
+          <span style="font-size: 12px; color: #475569; font-weight: 600;">🔐 사내 임직원 및 관리자이신가요? 실제 AICAP · 가상 오피스 · Chronicle 관제는 관리자 게이트에서 접속합니다.</span>
+          <button type="button" onclick="promptAdminAccess()" style="padding: 8px 14px; border-radius: 9px; border: 1.5px solid #3B3E79; background: #ffffff; color: #3B3E79; font-size: 12px; font-weight: 800; cursor: pointer;">
+            🔒 관리자 관제실 로그인
+          </button>
+        </div>
+      </div>
+    </section>
   </div>
 
   <!-- =======================================================================
@@ -623,11 +709,11 @@
         <div class="footer-nav-col">
           <h4>🎮 실시간 인터랙티브 시뮬레이터</h4>
           <ul>
-            <li><a href="./sim_smartcar_lakehouse.html"><span>🚗</span> [심화 1] 자율주행 레이크하우스 시뮬레이터</a></li>
-            <li><a href="./sim_graphrag.html"><span>🕸️</span> [심화 2] 사내규정 GraphRAG × FastMCP</a></li>
-            <li><a href="./sim_continual_memory.html"><span>♾️</span> [심화 3] 지속 메모리 × Unsloth QLoRA/DPO</a></li>
-            <li><a href="./sim_mcp_explorer.html"><span>🔍</span> REA × MCP 패킷 인스펙터</a></li>
-            <li><a href="./scm_dashboard.html"><span>📈</span> 스마트 공급망 SCM 관제 콘솔</a></li>
+            <li><a href="./sim_smartcar_lakehouse"><span>🚗</span> [심화 1] 자율주행 레이크하우스 시뮬레이터</a></li>
+            <li><a href="./sim_graphrag"><span>🕸️</span> [심화 2] 사내규정 GraphRAG × FastMCP</a></li>
+            <li><a href="./sim_continual_memory"><span>♾️</span> [심화 3] 지속 메모리 × Unsloth QLoRA/DPO</a></li>
+            <li><a href="./sim_mcp_explorer"><span>🔍</span> REA × MCP 패킷 인스펙터</a></li>
+            <li><a href="./scm_dashboard"><span>📈</span> 스마트 공급망 SCM 관제 콘솔</a></li>
             <li><a href="https://wikidocs.net/book/21842" target="_blank" rel="noopener noreferrer"><span>🌡️</span> 산업용 칼만 필터 &amp; FSM 골든타임</a></li>
             <li><a href="https://wikidocs.net/book/21858" target="_blank" rel="noopener noreferrer"><span>⚡</span> UPX 패킹 vs AI 엔트로피 판별기</a></li>
             <li><a href="https://malssam.com/" target="_blank" rel="noopener noreferrer"><span>⚔️</span> 세대공감 말쌈 퀴즈 배틀존</a></li>
@@ -725,17 +811,24 @@
         </div>
       </div>
 
-      <div style="display: flex; gap: 0.75rem;">
+      <div style="display: flex; flex-wrap: wrap; gap: 0.65rem;">
         <button type="button" onclick="closeCareerModal()"
-          style="flex: 1; padding: 0.85rem; background: #334155; color: #cbd5e1; border: none; border-radius: 10px; font-size: 0.92rem; font-weight: 700; cursor: pointer; transition: all 0.2s;"
+          style="flex: 1 1 90px; padding: 0.85rem; background: #334155; color: #cbd5e1; border: none; border-radius: 10px; font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: all 0.2s;"
           onmouseover="this.style.background='#475569';" onmouseout="this.style.background='#334155';">
           닫기
         </button>
-        <a id="careerModalActionLink" href="https://dmdg-live.com/career_aces.html"
-          style="flex: 2; padding: 0.85rem; background: linear-gradient(135deg, #06b6d4, #2563eb); color: #ffffff; text-decoration: none; border-radius: 10px; font-size: 0.95rem; font-weight: 900; text-align: center; display: inline-flex; justify-content: center; align-items: center; gap: 0.5rem; box-shadow: 0 4px 14px rgba(6, 182, 212, 0.4); transition: all 0.2s;"
-          onmouseover="this.style.boxShadow='0 6px 20px rgba(6, 182, 212, 0.6)';"
-          onmouseout="this.style.boxShadow='0 4px 14px rgba(6, 182, 212, 0.4)';">
-          <span>🚀 7대 공인 평가 응시 &amp; 직무 추천 받기</span>
+        <a id="careerModalActionLink" href="https://dmdg-live.com/career_aces"
+          style="flex: 2 1 190px; padding: 0.85rem; background: linear-gradient(135deg, #0D7A6F, #0f766e); color: #ffffff; text-decoration: none; border-radius: 10px; font-size: 0.92rem; font-weight: 900; text-align: center; display: inline-flex; justify-content: center; align-items: center; gap: 0.45rem; box-shadow: 0 4px 14px rgba(13, 122, 111, 0.4); transition: all 0.2s;"
+          onmouseover="this.style.boxShadow='0 6px 20px rgba(13, 122, 111, 0.6)';"
+          onmouseout="this.style.boxShadow='0 4px 14px rgba(13, 122, 111, 0.4)';">
+          <span>🚀 A.C.E.S 6축 역량 진단</span>
+          <span>➔</span>
+        </a>
+        <a id="careerModalAuditLink" href="https://audit.dmdg-live.com/"
+          style="flex: 2 1 210px; padding: 0.85rem; background: linear-gradient(135deg, #F06E28, #ea580c); color: #ffffff; text-decoration: none; border-radius: 10px; font-size: 0.92rem; font-weight: 900; text-align: center; display: inline-flex; justify-content: center; align-items: center; gap: 0.45rem; box-shadow: 0 4px 14px rgba(240, 110, 40, 0.4); transition: all 0.2s;"
+          onmouseover="this.style.boxShadow='0 6px 20px rgba(240, 110, 40, 0.6)';"
+          onmouseout="this.style.boxShadow='0 4px 14px rgba(240, 110, 40, 0.4)';">
+          <span>🔴 RedPen 3자 교차검증 (이력서·GitHub·JD)</span>
           <span>➔</span>
         </a>
       </div>
@@ -1003,7 +1096,7 @@
           </div>
           <span class="item-action-btn btn-green-action">View ➔</span>
         </a>
-        <a href="./scm_dashboard.html" class="service-item-row" style="text-decoration: none;">
+        <a href="./scm_dashboard" class="service-item-row" style="text-decoration: none;">
           <div class="item-text-info">
             <span class="item-main-name">📈 스마트 공급망 SCM MLOps 허브</span>
             <span class="item-sub-desc">AI 에이전트 &amp; SCM 관제 대시보드</span>
@@ -1065,63 +1158,63 @@
       </div>
 
       <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; max-height: 55vh; overflow-y: auto; padding-right: 0.5rem;">
-        <a href="./sim_01_cnn.html" class="service-item-row" style="text-decoration: none;">
+        <a href="./sim_01_cnn" class="service-item-row" style="text-decoration: none;">
           <div class="item-text-info"><span class="item-main-name">📹 01. CNN 합성곱 신경망</span><span class="item-sub-desc">커널 필터와 이미지 특징 맵 추출 시각화</span></div>
           <span class="item-action-btn btn-purple-action">실습 ➔</span>
         </a>
-        <a href="./sim_02_maxpooling2d.html" class="service-item-row" style="text-decoration: none;">
+        <a href="./sim_02_maxpooling2d" class="service-item-row" style="text-decoration: none;">
           <div class="item-text-info"><span class="item-main-name">📉 02. MaxPooling2D 다운샘플링</span><span class="item-sub-desc">스트라이드 기반 연산량 압축 원리</span></div>
           <span class="item-action-btn btn-purple-action">실습 ➔</span>
         </a>
-        <a href="./sim_03_flatten_dense.html" class="service-item-row" style="text-decoration: none;">
+        <a href="./sim_03_flatten_dense" class="service-item-row" style="text-decoration: none;">
           <div class="item-text-info"><span class="item-main-name">📄 03. Flatten &amp; Dense 완전연결층</span><span class="item-sub-desc">다차원 텐서 평탄화 및 분류기 구조</span></div>
           <span class="item-action-btn btn-purple-action">실습 ➔</span>
         </a>
-        <a href="./sim_04_softmax_relu.html" class="service-item-row" style="text-decoration: none;">
+        <a href="./sim_04_softmax_relu" class="service-item-row" style="text-decoration: none;">
           <div class="item-text-info"><span class="item-main-name">⚡ 04. Softmax &amp; ReLU 활성화함수</span><span class="item-sub-desc">비선형성 부여 및 클래스 확률 분포 변환</span></div>
           <span class="item-action-btn btn-purple-action">실습 ➔</span>
         </a>
-        <a href="./sim_05_rnn.html" class="service-item-row" style="text-decoration: none;">
+        <a href="./sim_05_rnn" class="service-item-row" style="text-decoration: none;">
           <div class="item-text-info"><span class="item-main-name">🔁 05. RNN 순환신경망</span><span class="item-sub-desc">순차 시계열 데이터 기억 은닉층</span></div>
           <span class="item-action-btn btn-purple-action">실습 ➔</span>
         </a>
-        <a href="./sim_06_lstm.html" class="service-item-row" style="text-decoration: none;">
+        <a href="./sim_06_lstm" class="service-item-row" style="text-decoration: none;">
           <div class="item-text-info"><span class="item-main-name">🧠 06. LSTM 장단기메모리</span><span class="item-sub-desc">Forget, Input, Output 3대 게이트 작동</span></div>
           <span class="item-action-btn btn-purple-action">실습 ➔</span>
         </a>
-        <a href="./sim_07_decision_tree.html" class="service-item-row" style="text-decoration: none;">
+        <a href="./sim_07_decision_tree" class="service-item-row" style="text-decoration: none;">
           <div class="item-text-info"><span class="item-main-name">🌳 07. 결정트리 (Decision Tree)</span><span class="item-sub-desc">엔트로피 &amp; 지니 불순도 기반 분기 탐색</span></div>
           <span class="item-action-btn btn-purple-action">실습 ➔</span>
         </a>
-        <a href="./sim_08_random_forest.html" class="service-item-row" style="text-decoration: none;">
+        <a href="./sim_08_random_forest" class="service-item-row" style="text-decoration: none;">
           <div class="item-text-info"><span class="item-main-name">🌲 08. 랜덤 포레스트 앙상블</span><span class="item-sub-desc">배깅(Bagging) 및 다수결 투표 예측 원리</span></div>
           <span class="item-action-btn btn-purple-action">실습 ➔</span>
         </a>
-        <a href="./sim_17_gpt_bert.html" class="service-item-row" style="text-decoration: none;">
+        <a href="./sim_17_gpt_bert" class="service-item-row" style="text-decoration: none;">
           <div class="item-text-info"><span class="item-main-name">🤖 09. GPT vs BERT 언어 모델</span><span class="item-sub-desc">인코더(양방향) vs 디코더(자동회귀) 비교</span></div>
           <span class="item-action-btn btn-purple-action">실습 ➔</span>
         </a>
-        <a href="./sim_agent_orchestrator.html" class="service-item-row" style="text-decoration: none;">
+        <a href="./sim_agent_orchestrator" class="service-item-row" style="text-decoration: none;">
           <div class="item-text-info"><span class="item-main-name">🕹️ 10. Agent 오케스트레이터</span><span class="item-sub-desc">Multi-Agent 협업 및 DAG 파이프라인 제어</span></div>
           <span class="item-action-btn btn-purple-action">실습 ➔</span>
         </a>
-        <a href="./sim_16_transformer.html" class="service-item-row" style="text-decoration: none;">
+        <a href="./sim_16_transformer" class="service-item-row" style="text-decoration: none;">
           <div class="item-text-info"><span class="item-main-name">🚀 11. 트랜스포머 Self-Attention</span><span class="item-sub-desc">Query, Key, Value 행렬 연산 가중치 맵</span></div>
           <span class="item-action-btn btn-purple-action">실습 ➔</span>
         </a>
-        <a href="./sim_18_gan.html" class="service-item-row" style="text-decoration: none;">
+        <a href="./sim_18_gan" class="service-item-row" style="text-decoration: none;">
           <div class="item-text-info"><span class="item-main-name">🎨 12. GAN 생성적 적대 신경망</span><span class="item-sub-desc">생성자 vs 판별자 적대적 균형 시뮬레이션</span></div>
           <span class="item-action-btn btn-purple-action">실습 ➔</span>
         </a>
-        <a href="./sim_22_overfitting_master.html" class="service-item-row" style="text-decoration: none;">
+        <a href="./sim_22_overfitting_master" class="service-item-row" style="text-decoration: none;">
           <div class="item-text-info"><span class="item-main-name">🎯 13. 과적합 마스터 (Overfitting)</span><span class="item-sub-desc">드롭아웃, L2 정규화, 얼리스탑 해결책</span></div>
           <span class="item-action-btn btn-purple-action">실습 ➔</span>
         </a>
-        <a href="./sim_math_18_pandas_scaling.html" class="service-item-row" style="text-decoration: none;">
+        <a href="./sim_math_18_pandas_scaling" class="service-item-row" style="text-decoration: none;">
           <div class="item-text-info"><span class="item-main-name">📊 14. 판다스 피처 스케일링</span><span class="item-sub-desc">StandardScaler vs MinMaxScaler 데이터 변환</span></div>
           <span class="item-action-btn btn-purple-action">실습 ➔</span>
         </a>
-        <a href="./sim_lgcns_pre_assessment.html" class="service-item-row" style="text-decoration: none;">
+        <a href="./sim_lgcns_pre_assessment" class="service-item-row" style="text-decoration: none;">
           <div class="item-text-info"><span class="item-main-name">🏢 15. LG CNS D&amp;A 사전 진단</span><span class="item-sub-desc">빅데이터/클라우드 AM 역량 정량 평가</span></div>
           <span class="item-action-btn btn-purple-action">실습 ➔</span>
         </a>
@@ -1978,7 +2071,7 @@
         <button type="button" onclick="openCareerModal()" class="nav-pill-btn pill-nav-career" title="A.C.E.S 직무 추천 및 역량 진단">🎯 직무진단</button>
         <a href="https://books.dmdg-live.com"${targetAttr} class="nav-pill-btn pill-nav-books" title="Hamilton.Kang 실제 위키독스 기술 서적 전체 목록">📚 위키북스</a>
         ${isAdminAuthenticated ? `
-          <a href="./admin.html"${targetAttr} class="nav-pill-btn pill-nav-admin-on" title="최고 관리자 대시보드 바로가기">👑 Admin 관제실</a>
+          <a href="./admin"${targetAttr} class="nav-pill-btn pill-nav-admin-on" title="최고 관리자 대시보드 바로가기">👑 Admin 관제실</a>
           <button type="button" onclick="logoutAdminAccess()" class="nav-pill-btn pill-nav-logout" title="관리자 모드 종료">🔓</button>
         ` : `
           <button type="button" onclick="promptAdminAccess()" class="nav-pill-btn pill-nav-admin-off" title="최고 관리자 전용 관제 센터">🔒 관리자</button>
@@ -2064,7 +2157,7 @@
 
         try { playTone(659.25, 0.2); } catch (err) {}
         setTimeout(() => {
-          window.location.href = './admin.html';
+          window.location.href = './admin';
         }, 400);
       } else {
         if (feedback) {
@@ -2239,7 +2332,7 @@
           <button type="button" onclick="openAdminConsole('projects')" style="padding: 0.55rem 1.1rem; border-radius: 10px; font-size: 0.88rem; font-weight: 800; cursor: pointer; border: 1.5px solid ${activeTab === 'projects' ? '#34d399' : 'transparent'}; background: ${activeTab === 'projects' ? 'rgba(52, 211, 153, 0.2)' : 'rgba(15, 23, 42, 0.6)'}; color: ${activeTab === 'projects' ? '#34d399' : '#94a3b8'};">🚀 5대 프로젝트</button>
           <button type="button" onclick="openAdminConsole('analytics')" style="padding: 0.55rem 1.1rem; border-radius: 10px; font-size: 0.88rem; font-weight: 800; cursor: pointer; border: 1.5px solid ${activeTab === 'analytics' ? '#a855f7' : 'transparent'}; background: ${activeTab === 'analytics' ? 'rgba(168, 85, 247, 0.2)' : 'rgba(15, 23, 42, 0.6)'}; color: ${activeTab === 'analytics' ? '#c084fc' : '#94a3b8'};">📈 텔레메트리</button>
           <button type="button" onclick="openAdminConsole('community')" style="padding: 0.55rem 1.1rem; border-radius: 10px; font-size: 0.88rem; font-weight: 800; cursor: pointer; border: 1.5px solid ${activeTab === 'community' ? '#f43f5e' : 'transparent'}; background: ${activeTab === 'community' ? 'rgba(244, 63, 94, 0.2)' : 'rgba(15, 23, 42, 0.6)'}; color: ${activeTab === 'community' ? '#f472b6' : '#94a3b8'};">💬 커뮤니티 허브</button>
-          <a href="./admin.html" style="margin-left: auto; padding: 0.55rem 1.1rem; border-radius: 10px; font-size: 0.88rem; font-weight: 800; text-decoration: none; background: rgba(56, 189, 248, 0.22); border: 1px solid #38bdf8; color: #bae6fd;">👑 전체 관제 페이지 ↗</a>
+          <a href="./admin" style="margin-left: auto; padding: 0.55rem 1.1rem; border-radius: 10px; font-size: 0.88rem; font-weight: 800; text-decoration: none; background: rgba(56, 189, 248, 0.22); border: 1px solid #38bdf8; color: #bae6fd;">👑 전체 관제 페이지 ↗</a>
         </div>
         ${tabHtml}
       `;

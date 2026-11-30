@@ -1,8 +1,15 @@
 {
-  "generatedAt": "2026-11-27T13:53:42.119759+09:00",
+  "generatedAt": "2026-11-30T16:39:53.822905+09:00",
   "cutoverIso": "2027-01-01T00:00:00+09:00",
-  "totalBooks": 38,
+  "totalBooks": 39,
   "books": {
+    "22400": {
+      "id": 22400,
+      "title": "IDE 없이 터미널과 CLI로 AI 에이전트 만들고 Git·Firebase 배포까지",
+      "pdfPages": 68,
+      "pdfBytes": 4869616,
+      "chapterCount": 16
+    },
     "22216": {
       "id": 22216,
       "title": "진동·센서 스트림 기반 예지보전(PdM) 관제 시스템 실전 구축: Kafka × TimescaleDB × PyTorch × Streamlit",
