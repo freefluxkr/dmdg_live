@@ -69,8 +69,8 @@
   function buildWatermarkDataUri(label) {
     var safe = escXml(label);
     var svg =
-      '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="260" viewBox="0 0 480 260">' +
-        '<g transform="translate(240,130) rotate(-24)">' +
+      '<svg xmlns="http://www.w3.org/2000/svg" width="680" height="320" viewBox="0 0 680 320">' +
+        '<g transform="translate(340,160) rotate(-24)">' +
           '<text x="0" y="-22" text-anchor="middle" font-family="Pretendard,sans-serif" font-size="13" font-weight="800" fill="#0f172a" stroke="#ffffff" stroke-width="2" paint-order="stroke" stroke-opacity="0.75">' + safe + '</text>' +
           '<text x="0" y="34" text-anchor="middle" font-family="Pretendard,sans-serif" font-size="11" font-weight="700" fill="#f8fafc" stroke="#0f172a" stroke-width="2" paint-order="stroke" stroke-opacity="0.85">' + safe + '</text>' +
         '</g>' +
@@ -150,7 +150,7 @@
         'position:fixed !important;inset:0 !important;width:100vw !important;height:100vh !important;' +
         'z-index:2147482000 !important;pointer-events:none !important;user-select:none !important;' +
         '-webkit-user-select:none !important;display:block !important;visibility:visible !important;' +
-        'opacity:0.14 !important;background-repeat:repeat !important;background-position:0 0 !important;' +
+        'opacity:0.09 !important;background-repeat:repeat !important;background-position:0 0 !important;' +
         'background-image:' + bgUri + ' !important;';
     } finally {
       isApplyingSelf = false;
@@ -236,7 +236,7 @@
       cs.display === 'none' ||
       cs.visibility === 'hidden' ||
       !isFinite(op) ||
-      op < 0.08 ||
+      op < 0.05 ||
       rect.width < window.innerWidth * 0.9 ||
       rect.height < window.innerHeight * 0.9;
     if (tampered) {
@@ -366,7 +366,7 @@
       ctx.save();
       var fontSize = Math.max(14, Math.round(w / 46));
       ctx.font = '700 ' + fontSize + 'px Pretendard, sans-serif';
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.13)';
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.09)';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       var stepX = Math.max(360, Math.round(w * 0.45));
