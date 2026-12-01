@@ -981,6 +981,9 @@
 
       pdfWm.innerHTML = Array.from({ length: 4 }, () => `<div class="watermark-text">${escHtml(wmText)}</div>`).join('');
       webWm.textContent = wmText;
+      if (window.DMDG_BOOKS_SHIELD) {
+        window.DMDG_BOOKS_SHIELD.setIdentity(email);
+      }
     }
 
     async function ensurePdfLoaded() {
@@ -1084,6 +1087,10 @@
       state.pdfRenderTask = page.render(renderCtx);
       try {
         await state.pdfRenderTask.promise;
+        if (window.DMDG_BOOKS_SHIELD) {
+          window.DMDG_BOOKS_SHIELD.stampPdfCanvas(canvas);
+          window.DMDG_BOOKS_SHIELD.lockCanvasExport(canvas);
+        }
       } catch (err) {
         if (err && err.name !== 'RenderingCancelledException') throw err;
       }
@@ -1232,23 +1239,6 @@
         if (typeof hljs !== 'undefined') {
           try { hljs.highlightElement(block); } catch (_) {}
         }
-        const pre = block.parentElement;
-        if (pre && !pre.querySelector('.copy-code-btn')) {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'copy-code-btn';
-          btn.textContent = '복사';
-          btn.onclick = async () => {
-            try {
-              await navigator.clipboard.writeText(block.textContent || '');
-              btn.textContent = '복사됨 ✓';
-              setTimeout(() => { btn.textContent = '복사'; }, 1600);
-            } catch (_) {
-              showToast('클립보드 복사에 실패했습니다.');
-            }
-          };
-          pre.appendChild(btn);
-        }
       });
 
       if (typeof renderMathInElement === 'function') {
@@ -1267,6 +1257,10 @@
         try {
           mermaid.run({ nodes: article.querySelectorAll('.mermaid') });
         } catch (_) {}
+      }
+
+      if (window.DMDG_BOOKS_SHIELD) {
+        window.DMDG_BOOKS_SHIELD.fingerprintArticle(article);
       }
     }
 
@@ -1305,6 +1299,7 @@
       }
     });
   </script>
+<script src="./books_shield.js"></script>
 <script src="https://dmdg-live.com/assets/dmdg_common.js" defer></script>
 </body>
 </html>
