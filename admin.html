@@ -2199,7 +2199,7 @@
               DMDG ACADEMY SHOWCASE 통합 관제
             </h2>
             <p class="text-xs sm:text-sm text-slate-400 mt-1.5 leading-relaxed">
-              LG Uplus Why Not 1·2기, KDT 해커톤 1·2기, 삼성 AXI 6개월, AI·데이터 심화 1·2기, 삼성AXI 심화2 최종·개선 프로젝트 수료생 산출물과 4P 기술 감사 리포트를 공개용(/) 및 관리자 평가 모드(/admin/)로 통합 운영합니다.
+              LG Uplus Why Not 1·2기, KDT 해커톤 1·2기, 삼성 AXI 6개월, AI·데이터 심화 1기 수료생 산출물과 4P 기술 감사 리포트를 공개용(/) 및 관리자 평가 모드(/admin/)로 통합 운영합니다.
             </p>
           </div>
 
@@ -2218,22 +2218,22 @@
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
           <div class="glass-card rounded-xl p-4 border border-slate-700/70">
             <div class="text-[11px] font-semibold text-slate-400">누적 교육과정</div>
-            <div id="acad-kpi-tracks" class="text-2xl font-extrabold text-cyan-300 font-mono mt-1">8개 과정</div>
-            <div id="acad-kpi-tabs" class="text-[11px] text-slate-400 mt-1">15개 단계 탭 구성</div>
+            <div id="acad-kpi-tracks" class="text-2xl font-extrabold text-cyan-300 font-mono mt-1">5개 과정</div>
+            <div id="acad-kpi-tabs" class="text-[11px] text-slate-400 mt-1">9개 단계 탭 구성</div>
           </div>
           <div class="glass-card rounded-xl p-4 border border-slate-700/70">
             <div class="text-[11px] font-semibold text-slate-400">등록 프로젝트</div>
-            <div id="acad-kpi-projects" class="text-2xl font-extrabold text-white font-mono mt-1">72건</div>
-            <div class="text-[11px] text-emerald-400 mt-1">기본 진입: 삼성AXI 심화2 최종프로젝트</div>
+            <div id="acad-kpi-projects" class="text-2xl font-extrabold text-white font-mono mt-1">38건</div>
+            <div class="text-[11px] text-emerald-400 mt-1">기본 진입: 삼성 AXI 6개월 과정</div>
           </div>
           <div class="glass-card rounded-xl p-4 border border-slate-700/70">
             <div class="text-[11px] font-semibold text-slate-400">아카이브 자료 / 시연영상</div>
-            <div id="acad-kpi-files" class="text-2xl font-extrabold text-amber-300 font-mono mt-1">366개</div>
-            <div id="acad-kpi-videos" class="text-[11px] text-slate-400 mt-1">시연영상 29건 · 미제공 43건</div>
+            <div id="acad-kpi-files" class="text-2xl font-extrabold text-amber-300 font-mono mt-1">172개</div>
+            <div id="acad-kpi-videos" class="text-[11px] text-slate-400 mt-1">시연영상 15건 · 미제공 23건</div>
           </div>
           <div class="glass-card rounded-xl p-4 border border-slate-700/70">
             <div class="text-[11px] font-semibold text-slate-400">4P 기술 감사 PDF</div>
-            <div id="acad-kpi-pdfs" class="text-2xl font-extrabold text-purple-300 font-mono mt-1">73건</div>
+            <div id="acad-kpi-pdfs" class="text-2xl font-extrabold text-purple-300 font-mono mt-1">38건</div>
             <div class="text-[11px] text-slate-400 mt-1">GitHub Release v1.0-assets</div>
           </div>
         </div>
@@ -3466,26 +3466,23 @@
     const ACADEMY_SHOWCASE_MANIFEST_URL = 'https://showcase.dmdg-live.com/data/manifest.json';
 
     const ACADEMY_FALLBACK_MANIFEST = {
-      defaultTrackId: 'samsung_axi_adv2_final',
+      defaultTrackId: 'samsung_axi',
       generatedAt: 'static-fallback',
       stats: {
-        totalTracks: 8,
-        totalTabs: 15,
-        totalProjects: 72,
-        totalFiles: 366,
-        videosAvailable: 29,
-        videosMissing: 43,
-        totalFeedbackPdfs: 73
+        totalTracks: 5,
+        totalTabs: 9,
+        totalProjects: 38,
+        totalFiles: 172,
+        videosAvailable: 15,
+        videosMissing: 23,
+        totalFeedbackPdfs: 38
       },
       tracks: [
         { id: 'lg_whynot_1', label: '1. LG Uplus Why Not 1기 (2024.08~12 · 15건)', shortLabel: 'LG U+ 1기', subtitle: '1차 기획·데이터 → 2차 구현·현장 시연 → 3차 최종 발표', projectCount: 15, tabCount: 3 },
         { id: 'lg_whynot_2', label: '2. LG Uplus Why Not 2기 (2024.10~2025 · 10건)', shortLabel: 'LG U+ 2기', subtitle: '중간 발표(공모전 기획) 및 최종 산출물', projectCount: 10, tabCount: 2 },
         { id: 'kdt_hackathon', label: '3. [KDT] 해커톤 1·2기 (7건)', shortLabel: 'KDT 해커톤', subtitle: '공모전 기획 및 KDT 해커톤 본선 아카이브', projectCount: 7, tabCount: 2 },
         { id: 'samsung_axi', label: '4. 삼성 AXI 6개월 과정 (4팀)', shortLabel: '삼성 AXI', subtitle: '엔터프라이즈 6개월 AXI 팀 프로젝트', projectCount: 4, tabCount: 1 },
-        { id: 'adv_cohort_1', label: '5. AI·데이터 심화 1기 (2명)', shortLabel: '심화 1기', subtitle: '심화 1기 개인 포트폴리오(김종훈 · 조유정)', projectCount: 2, tabCount: 1 },
-        { id: 'adv_cohort_2', label: '6. AI·데이터 심화 2기 (26건)', shortLabel: '심화 2기', subtitle: '0차 분석기획안 → 1차 → 미니 → 2차 최종 기획안 (26건)', projectCount: 26, tabCount: 4 },
-        { id: 'samsung_axi_adv2_final', label: '7. 삼성AXI 심화2 최종프로젝트 (최신 · 4팀)', shortLabel: 'AXI 심화2 최종', subtitle: 'SafePredict 3D · Smart Factory PdM · 미리막음 · 배차의 민족 최종 4팀', projectCount: 4, tabCount: 1 },
-        { id: 'samsung_axi_adv2_improved', label: '8. 삼성AXI 심화2 최종프로젝트 (개선 · 4팀)', shortLabel: 'AXI 심화2 개선', subtitle: 'SafePredict 3D · 예지보전 AS-IS/TO-BE · 미리막음 · 배차의 민족 개선안 4팀', projectCount: 4, tabCount: 1 }
+        { id: 'adv_cohort_1', label: '5. AI·데이터 심화 1기 (2명)', shortLabel: '심화 1기', subtitle: '심화 1기 개인 포트폴리오(김종훈 · 조유정)', projectCount: 2, tabCount: 1 }
       ],
       tabs: []
     };
@@ -3531,13 +3528,13 @@
 
     function renderAcademyShowcaseStats(manifest) {
       const stats = (manifest && manifest.stats) || ACADEMY_FALLBACK_MANIFEST.stats;
-      const totalTracks = Number(stats.totalTracks || (manifest.tracks ? manifest.tracks.length : 6));
-      const totalTabs = Number(stats.totalTabs || 13);
-      const totalProjects = Number(stats.totalProjects || 64);
-      const totalFiles = Number(stats.totalFiles || 344);
-      const videosAvail = Number(stats.videosAvailable ?? 25);
-      const videosMiss = Number(stats.videosMissing ?? 39);
-      const totalPdfs = Number(stats.totalFeedbackPdfs || 65);
+      const totalTracks = Number(stats.totalTracks || (manifest.tracks ? manifest.tracks.length : 5));
+      const totalTabs = Number(stats.totalTabs || 9);
+      const totalProjects = Number(stats.totalProjects || 38);
+      const totalFiles = Number(stats.totalFiles || 172);
+      const videosAvail = Number(stats.videosAvailable ?? 15);
+      const videosMiss = Number(stats.videosMissing ?? 23);
+      const totalPdfs = Number(stats.totalFeedbackPdfs || 38);
 
       const tracksEl = document.getElementById('acad-kpi-tracks');
       const tabsEl = document.getElementById('acad-kpi-tabs');
@@ -3590,7 +3587,7 @@
         ? manifest.tracks
         : ACADEMY_FALLBACK_MANIFEST.tracks;
       const allTabs = (manifest && Array.isArray(manifest.tabs)) ? manifest.tabs : [];
-      const defaultTrackId = (manifest && manifest.defaultTrackId) || 'adv_cohort_2';
+      const defaultTrackId = (manifest && manifest.defaultTrackId) || 'samsung_axi';
 
       grid.innerHTML = tracks.map((track) => {
         const trackTabs = allTabs.filter(tb => tb.trackId === track.id);

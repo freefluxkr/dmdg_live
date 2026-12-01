@@ -1342,6 +1342,16 @@ exports.streamShowcasePdf = onRequest({
     return;
   }
 
+  // 삼성 AXI 심화 2 전체 컨텐츠 비공개/제거 요청에 따른 서버사이드 차단
+  if (/^assets\/files\/(adv2_analysis|stage1|mini|final|axi_adv2_final|axi_adv2_improved)\//i.test(cleanPath)) {
+    res.status(404).json({
+      ok: false,
+      code: "SHOWCASE_PDF_REMOVED",
+      message: "요청한 쇼케이스 PDF는 삭제되었습니다."
+    });
+    return;
+  }
+
   if (Date.now() >= BOOK_CUTOVER_MS) {
     const authRes = await checkVaultOrShowcaseAuth(req, cleanPath);
     if (!authRes.authorized) {
