@@ -1376,7 +1376,7 @@ exports.streamShowcasePdf = onRequest({
 
 // 16. 이력서·자소서 ↔ GitHub ↔ 지원기업(JD) 3자 교차검증 서비스 (Zero-Retention)
 exports.runCareerCrossAudit = onRequest({
-  secrets: ["GEMINI_API_KEY"],
+  secrets: ["GEMINI_API_KEY", "GITHUB_TOKEN"],
   timeoutSeconds: 180,
   memory: "512MiB"
 }, async (req, res) => {
