@@ -927,7 +927,7 @@
         }
       }
       if (state.isStaticMode) {
-        const res = await fetch('./pdf_packages/catalog.json');
+        const res = await fetch('./pdf_packages/catalog.json?v=20261201_2310', { cache: 'no-store' });
         state.catalog = await res.json();
       }
       renderCategories();

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dangmok-cache-v24-20261123';
+const CACHE_NAME = 'dangmok-cache-v25-20261201';
 const urlsToCache = [
   './manifest.json',
   './bg_waves.png',
@@ -29,7 +29,8 @@ self.addEventListener('fetch', (event) => {
     reqUrl.pathname === '/' ||
     reqUrl.pathname.endsWith('.html') ||
     reqUrl.pathname.endsWith('.css') ||
-    reqUrl.pathname.endsWith('.js');
+    reqUrl.pathname.endsWith('.js') ||
+    reqUrl.pathname.endsWith('.json');
 
   if (isDynamicDocumentOrAsset) {
     event.respondWith(
