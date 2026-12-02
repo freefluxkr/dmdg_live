@@ -996,11 +996,138 @@ function computeScoresAndBanner(claims, jdGapMatrix, detScan, persona, fallbackE
   };
 }
 
+function clamp100(val) {
+  return Math.max(0, Math.min(100, Math.round(Number(val) || 0)));
+}
+
+function buildStrategicPositioning(careerTrack, summary, detScan, persona, acesProfile) {
+  const track = careerTrack === "experienced" ? "experienced" : careerTrack === "junior" ? "junior" : "";
+  const trackLabel = track === "experienced" ? "경력 / 시니어" : track === "junior" ? "신입 / 주니어" : "일반 트랙";
+  const hasGithub = (detScan?.stack_matches || []).some((m) => m.evidenced_in_github !== null);
+  const highRisk = Number(summary?.high_risk_count || 0);
+  const overall = Number(summary?.overall_score || 60);
+  const consistency = Number(summary?.consistency_score || 60);
+
+  let currentAssessment = `${trackLabel} 기준 종합 ${overall}점(정합성 ${consistency}점)으로 평가되었습니다.`;
+  let recommendedPivot = "핵심 성과와 JD 필수 요구 역량을 1:1로 매칭해 상단 요약(Summary)에 배치하세요.";
+  const actionBullets = [];
+
+  if (detScan?.company_red_flags?.length > 0) {
+    recommendedPivot = `${persona.official_name} ${persona.department} 사업 구조에 맞게 B2B/B2C 관점을 전면 재정렬하세요.`;
+    actionBullets.push("지원 사업부의 실제 고객·매출 구조 기준으로 프로젝트 설명을 다시 쓰세요.");
+  } else if (track === "experienced") {
+    if (highRisk > 0 || consistency < 70) {
+      recommendedPivot = "경력직 심사에서 근거 약한 규모/수치 표현은 감점 요인이 됩니다. 직접 주도한 트러블슈팅 2건과 정량 지표를 전면 배치하는 전략으로 전환하세요.";
+      actionBullets.push("과장 우려 문장은 '내가 직접 설계·개선한 범위(Before→After)' 수치로 교체하세요.");
+      actionBullets.push("운영/장애 대응·비용 절감·레이턴시 개선 등 실무 임팩트를 맨 위로 올리세요.");
+    } else {
+      recommendedPivot = "경력직 요구 수준에 부합하는 안정적 포지셔닝입니다. 아키텍처 의사결정 근거(Trade-off)를 강조하면 시니어 경쟁력이 높아집니다.";
+      actionBullets.push("면접 대비용으로 기술 선택 이유와 대안 비교표를 포트폴리오 첫 장에 추가하세요.");
+    }
+  } else if (track === "junior") {
+    if (highRisk > 0) {
+      recommendedPivot = "신입/주니어 트랙에서 무리한 시니어급 아키텍처 과장은 역효과가 납니다. '문제 정의 → 실험·시행착오 → 검증' 중심의 성장형 주니어 포지셔닝으로 전환하세요.";
+      actionBullets.push("단독 구축이 아닌 팀/개인 기여 범위를 명확히 구분해 신뢰도를 높이세요.");
+    } else {
+      recommendedPivot = "신입 기준 탄탄한 포지셔닝입니다. 구현 과정과 테스트·배포 자동화 경험을 부각해 즉시 투입 가능한 주니어로 포지셔닝하세요.";
+      actionBullets.push("README에 실행 방법, 아키텍처 다이어그램, 트러블슈팅 1건 이상을 명시하세요.");
+    }
+  } else {
+    recommendedPivot = hasGithub
+      ? "서류 주장과 GitHub 코드 증거의 연결 고리를 강화하는 실증형 포지셔닝을 권장합니다."
+      : "비개발 직군 또는 GitHub 미제출 지원으로 서류·JD 정합성 중심 심사가 적용되었습니다. 정량 성과와 협업 지표를 강화하세요.";
+  }
+
+  if (acesProfile && Array.isArray(acesProfile.weakAxes) && acesProfile.weakAxes.length > 0) {
+    actionBullets.push(`A.C.E.S 약점 축(${acesProfile.weakAxes.join(", ")})을 보완하는 단기 실습·사이드 프로젝트를 1건 이상 추가하세요.`);
+  }
+  if (actionBullets.length < 2) {
+    actionBullets.push("채용공고(JD) 필수 키워드 중 서류에 누락된 항목을 경력/프로젝트 불릿에 직접 반영하세요.");
+  }
+
+  return {
+    track,
+    track_label: trackLabel,
+    current_assessment: currentAssessment,
+    recommended_pivot: recommendedPivot,
+    action_bullets: actionBullets.slice(0, 3),
+  };
+}
+
+function computeAcesCrossSynthesis(acesProfile, summary, persona) {
+  if (!acesProfile || typeof acesProfile !== "object" || !Array.isArray(acesProfile.scores) || acesProfile.scores.length !== 6) {
+    return null;
+  }
+  const scores = acesProfile.scores.map((v) => clamp100(v));
+  const acesMean = Math.round((scores.reduce((a, b) => a + b, 0) / 6) * 10) / 10;
+  const redpenScore = clamp100(summary?.overall_score || 0);
+  const consistency = clamp100(summary?.consistency_score || 0);
+  const verifiedCount = Number(summary?.verified_count || 0);
+  const highRiskCount = Number(summary?.high_risk_count || 0);
+  const cutoff = Number(persona?.strictness?.cutoff || 70);
+
+  const combinedScore = clamp100(redpenScore * 0.65 + acesMean * 0.35);
+  const combinedVerdict = combinedScore >= cutoff ? "PASS" : combinedScore >= cutoff - 12 ? "BORDERLINE" : "REJECT";
+  const isOfficial = acesProfile.kind === "official";
+
+  const gapInsights = [];
+  if ((acesMean >= 70 || scores.some((s) => s >= 80)) && (consistency < 70 || verifiedCount === 0)) {
+    gapInsights.push({
+      type: "high_skill_low_evidence",
+      badge: "🔍 고역량 · 저증빙",
+      title: "보유 역량에 비해 서류·GitHub 증빙이 부족합니다",
+      detail: `A.C.E.S 역량 평균은 ${acesMean}점으로 우수하지만 서류-코드 정합성(${consistency}점) 또는 코드 입증(${verifiedCount}건)이 낮습니다. 강점 영역의 실제 성과 수치와 코드 링크를 이력서 상단에 배치하세요.`,
+    });
+  }
+  if ((acesMean < 60 || scores.some((s) => s < 50)) && (highRiskCount >= 1 || consistency < 65)) {
+    gapInsights.push({
+      type: "low_skill_overclaim",
+      badge: "🚨 저역량 · 과포장 위험",
+      title: "기초 역량 대비 서류 표현이 과포장되어 있습니다",
+      detail: `A.C.E.S 평균(${acesMean}점) 대비 서류 상의 고위험 지적(${highRiskCount}건)이 감지되었습니다. 압박 면접에서 역량이 들통날 위험이 높으니 표현 수위를 사실 기반으로 낮추고 약점 축을 보완하세요.`,
+    });
+  }
+  if (acesMean >= 68 && consistency >= 72 && highRiskCount === 0) {
+    gapInsights.push({
+      type: "aligned_strength",
+      badge: "✅ 역량 · 서류 고일관성",
+      title: "진단 역량과 서류·코드 증빙이 균형을 이룹니다",
+      detail: `A.C.E.S(${acesMean}점)와 RedPen(${redpenScore}점)이 안정적으로 맞물려 통합 합격 점수 ${combinedScore}점을 기록했습니다.`,
+    });
+  }
+  if (gapInsights.length === 0) {
+    gapInsights.push({
+      type: "balanced_revise",
+      badge: "⚖️ 보완 권장",
+      title: "역량과 서류 사이의 미세 갭을 다듬으면 합격권입니다",
+      detail: `통합 점수 ${combinedScore}점(기준 ${cutoff}점)입니다. 약점 축 보완과 JD 누락 키워드 반영을 병행하세요.`,
+    });
+  }
+
+  return {
+    enabled: true,
+    verification_kind: isOfficial ? "official" : "self",
+    verification_badge: isOfficial ? "🔒 7대 공인시험 결합" : "비공인 자가진단 결합",
+    aces_mean: acesMean,
+    redpen_score: redpenScore,
+    combined_score: combinedScore,
+    combined_verdict: combinedVerdict,
+    cutoff_score: cutoff,
+    top_job_name: String(acesProfile.topJobName || ""),
+    tier: String(acesProfile.tier || ""),
+    tier_title: String(acesProfile.tierTitle || ""),
+    aces_scores: scores,
+    gap_insights: gapInsights,
+  };
+}
+
 async function runCrossAudit(input, envSecrets = {}) {
   const company = String(input.company || "").trim();
   const department = String(input.department || "").trim();
   const position = String(input.position || "").trim();
   const jdText = String(input.jd_text || "").trim();
+  const careerTrack = String(input.career_track || "").trim();
+  const acesProfile = input.aces_profile && typeof input.aces_profile === "object" ? input.aces_profile : null;
   const inlineImage = sanitizeInlineImage(input.jd_image_base64, input.jd_image_mime);
   const strictnessLevel = Number(input.strictness_level || 3);
 
@@ -1023,16 +1150,18 @@ async function runCrossAudit(input, envSecrets = {}) {
     : { repos: [], repo_meta: [], manifests: [], tree_sample: [], commits: [], author_stats: { total_recent_commits: 0, author_matched_commits: 0, author_ratio: 1.0, forked_repos: 0 }, snippets: [], snapshot_errors: [] };
 
   const detScan = runDeterministicCrossScan(piiResult.maskedText, snapshot, targetRole, persona);
+  const trackLabel = careerTrack === "experienced" ? "경력 / 시니어" : careerTrack === "junior" ? "신입 / 주니어" : "일반 트랙";
+  const hasGithubProvided = Boolean((input.github_repos && input.github_repos.length > 0) || (input.github_username && String(input.github_username).trim()));
 
   const systemPrompt = `당신은 '${persona.persona_title}'입니다.
 기업 실체: ${persona.official_name} | 사업 구조: ${persona.business_model}
-핵심 평가 포인트: ${persona.domain_focus.join(", ")}
+지원 트랙: ${trackLabel} | 핵심 평가 포인트: ${persona.domain_focus.join(", ")}
 검증 강도(${persona.strictness.badge}): ${persona.strictness.tone}
 
 [중요 규칙]
 1. 제출된 이력서 문장, GitHub 스냅샷(스니펫/커밋/의존성), 지원 기업/부서 JD${inlineImage ? "(첨부된 JD 화면 캡처 이미지 포함)" : ""}, 그리고 사전 정량 스캔 결과(deterministic_scan)를 3자 교차 검증하세요.
-2. 스냅샷에 존재하지 않는 파일, 라인 번호, 코드를 절대 지어내지 마세요.
-3. 반드시 아래 JSON 스키마로만 응답하세요:
+2. 스냅샷에 존재하지 않는 파일, 라인 번호, 코드를 절대 지어내지 마세요.${!hasGithubProvided ? "\n3. GitHub 저장소가 미제출(비개발 직군 또는 선택 생략)이므로 코드 부재 자체만으로 과도한 감점을 하지 말고 서류-JD 정합성과 실무 정량 근거 중심으로 평가하세요." : ""}
+4. 반드시 아래 JSON 스키마로만 응답하세요:
 {
   "claims": [
     {
@@ -1114,15 +1243,24 @@ async function runCrossAudit(input, envSecrets = {}) {
   const { summary, verdict_banner } = computeScoresAndBanner(verifiedClaims, jdGapMatrix, detScan, persona, llmRes.modelUsed);
   const radar6Axis = computeRadar6Axis(summary, verifiedClaims, detScan, persona);
   const prescriptions = matchWikidocsPrescriptions(piiResult.maskedText, jdText, verifiedClaims, detScan);
+  const unregisteredCompanyNotice = persona.preset_matched === false
+    ? `선택하신 기업('${persona.official_name}')은 7대 프리셋 외 기업(또는 테스트 회사명)입니다. 실제 기업 공식 심사·실사가 아니며 입력하신 채용공고(JD) 기반 AI 모의 검증 결과입니다.`
+    : "";
+  const strategicPositioning = buildStrategicPositioning(careerTrack, summary, detScan, persona, acesProfile);
+  const acesCrossSynthesis = computeAcesCrossSynthesis(acesProfile, summary, persona);
 
   return {
     audit_id: `aud_${crypto.randomBytes(6).toString("hex")}`,
     generated_at: new Date().toISOString(),
+    career_track: careerTrack || "",
     strictness_level: persona.strictness.level,
     jd_image_used: Boolean(inlineImage),
+    unregistered_company_notice: unregisteredCompanyNotice,
     dynamic_persona: persona,
     verdict_banner,
     summary,
+    strategic_positioning: strategicPositioning,
+    aces_cross_synthesis: acesCrossSynthesis,
     radar_6axis: radar6Axis,
     claims: verifiedClaims,
     jd_gap_matrix: jdGapMatrix,
@@ -1155,5 +1293,7 @@ module.exports = {
   matchWikidocsPrescriptions,
   sanitizeInlineImage,
   computeRadar6Axis,
+  buildStrategicPositioning,
+  computeAcesCrossSynthesis,
   runCrossAudit,
 };

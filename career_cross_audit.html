@@ -11,6 +11,12 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <!-- html2pdf.js for Client-Side A4 Comprehensive Report PDF Export (Unlocked 2027.01.01) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <!-- Firebase Auth / Firestore & DMDG Account UI -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/dmdg_account_ui.js"></script>
   <style>
     :root {
       --bg-stage: #F3F6FA;
@@ -206,6 +212,53 @@
     .btn-reset-report:hover { background: rgba(255,255,255,0.26); }
     #statusMsg { margin-top: 12px; font-size: 12.5px; display: none; background: rgba(29, 40, 99, 0.88); color: #FFFFFF; padding: 10px 14px; border-radius: 10px; }
 
+    /* Renewal Step Badges, Track Toggle, Unregistered Notice & A.C.E.S Synthesis */
+    .step-section {
+      background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 14px; padding: 14px 16px; margin-bottom: 12px;
+    }
+    .step-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      margin-bottom: 10px; font-size: 13.5px; font-weight: 800; color: #FFFFFF;
+    }
+    .req-badge {
+      display: inline-block; font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; margin-left: 6px;
+    }
+    .req-badge.required { background: #FEE2E2; color: #991B1B; }
+    .req-badge.recommended { background: #CCFBF1; color: #115E59; }
+    .req-badge.optional { background: rgba(255,255,255,0.88); color: #334155; }
+    .track-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+    .track-btn {
+      background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28); color: #FFFFFF;
+      border-radius: 10px; padding: 8px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+      font-family: inherit; transition: 0.15s ease; text-align: center;
+    }
+    .track-btn.active { background: #FFFFFF; color: var(--indigo); border: 2px solid var(--indigo); box-shadow: 0 3px 10px rgba(8,42,37,0.18); }
+    .preset-notice {
+      margin-top: 6px; padding: 7px 10px; border-radius: 8px; font-size: 11.5px; line-height: 1.45;
+      background: rgba(255, 251, 235, 0.96); color: #92400E; border: 1px solid #FCD34D; display: none;
+    }
+    .aces-linked-bar {
+      display: none; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      background: rgba(15, 23, 42, 0.88); color: #F8FAFC; border: 1px solid rgba(56, 189, 248, 0.5);
+      border-radius: 12px; padding: 11px 14px; margin-bottom: 12px; font-size: 12.5px;
+    }
+    .aces-badge-pill {
+      display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 800;
+      background: rgba(56, 189, 248, 0.2); color: #7DD3FC; border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+    .aces-badge-pill.official { background: rgba(16, 185, 129, 0.22); color: #6EE7B7; border-color: rgba(52, 211, 153, 0.55); }
+    .synthesis-card {
+      background: #FFFFFF; border-radius: 14px; padding: 18px 20px; margin-bottom: 14px;
+      border-left: 6px solid var(--indigo) !important; box-shadow: 0 6px 18px rgba(90, 32, 0, 0.14);
+    }
+    .gap-insight-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-top: 10px; }
+    .gap-insight-item { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 11px 13px; font-size: 12.5px; color: #334155; }
+    .unreg-report-alert {
+      display: none; background: #FFFBEB; border: 1px solid #F59E0B; border-left: 6px solid #D97706;
+      border-radius: 12px; padding: 12px 16px; margin-bottom: 12px; font-size: 12.5px; color: #78350F; line-height: 1.5;
+    }
+
     /* ===== Report Workspace — Sunset Orange ===== */
     #reportSection {
       display: none;
@@ -369,10 +422,11 @@
         <span class="pill-badge">원문 미저장 · AI 모의 심사</span>
         <span>🔒 원문·코드는 진단 후 즉시 파기 · 개인정보 브라우저 자동 가림 · 실제 인사담당자가 아닌 AI 모의 심사입니다</span>
       </div>
-      <div class="trust-links">
+      <div class="trust-links" style="align-items:center;">
         <button class="btn-ghost" onclick="openOnboarding(true)">📖 사용 안내</button>
         <a class="btn-ghost" href="career_aces">🎯 A.C.E.S 6축 진단</a>
         <a class="btn-ghost" href="https://dmdg-live.com/">🏛️ DMDG 포털</a>
+        <div id="dmdgAccountWidget"></div>
       </div>
     </div>
 
@@ -405,32 +459,57 @@
     <!-- Input Workspace (Jade Teal) -->
     <section class="card-input">
       <div class="card-title">
-        <span>1. 지원 정보 및 서류 · GitHub 입력</span>
+        <span>STEP 1 ~ 4. 지원 정보 및 서류 · GitHub 입력 (실제 실행은 Google 로그인 필수 · 일 2회 무료)</span>
         <span id="piiPreviewPill" class="pii-pill">🛡️ 개인정보 자동 가림 대기</span>
       </div>
 
-      <div class="form-grid">
-        <div>
-          <label for="companyInput">지원 회사명 *</label>
-          <input id="companyInput" type="text" oninput="syncExampleChips()" placeholder="지원하시는 기업명을 자유롭게 입력하세요">
+      <div id="acesLinkedBanner" class="aces-linked-bar">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span id="acesLinkedBadge" class="aces-badge-pill">A.C.E.S 연동됨</span>
+          <span id="acesLinkedSummary"></span>
+        </div>
+        <button type="button" class="btn-ghost" style="padding:4px 10px; font-size:11.5px; color:#E2E8F0; border-color:rgba(148,163,184,0.4);" onclick="clearLinkedAcesProfile()">✕ 연동 해제</button>
+      </div>
+
+      <div class="step-section">
+        <div class="step-head">
+          <span>STEP 1. 지원 기업 · 부서 · 직무 &amp; 지원 트랙 <span class="req-badge required">필수</span></span>
+          <span style="font-size:11.5px; font-weight:500; color:rgba(255,255,255,0.88);">신입/경력에 따라 전략적 포지셔닝을 맞춤 추천합니다</span>
+        </div>
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div>
+            <label for="companyInput">지원 회사명 *</label>
+            <input id="companyInput" type="text" oninput="syncExampleChips()" placeholder="지원하시는 기업명을 자유롭게 입력하세요">
+            <div id="companyPresetNotice" class="preset-notice"></div>
+          </div>
+          <div>
+            <label for="departmentInput">지원 부서 / 사업부 <span class="req-badge recommended">강력 권장</span></label>
+            <input id="departmentInput" list="deptExamples" type="text" oninput="highlightChipMatch('deptChips', this.value)" placeholder="예: 반도체, 스토리지 사업부, D&A사업부, 결제플랫폼">
+            <datalist id="deptExamples"></datalist>
+            <div id="deptChips" class="chip-row"></div>
+          </div>
+          <div>
+            <label for="positionInput">희망 직무 <span class="req-badge recommended">강력 권장</span></label>
+            <input id="positionInput" list="positionExamples" type="text" oninput="highlightChipMatch('positionChips', this.value)" placeholder="예: B2B 기술영업, 백엔드 엔지니어, AI 엔지니어">
+            <datalist id="positionExamples"></datalist>
+            <div id="positionChips" class="chip-row"></div>
+          </div>
         </div>
         <div>
-          <label for="departmentInput">지원 부서 / 사업부</label>
-          <input id="departmentInput" list="deptExamples" type="text" oninput="highlightChipMatch('deptChips', this.value)" placeholder="예: 반도체, 스토리지 사업부, D&A사업부, 결제플랫폼">
-          <datalist id="deptExamples"></datalist>
-          <div id="deptChips" class="chip-row"></div>
-        </div>
-        <div>
-          <label for="positionInput">희망 직무</label>
-          <input id="positionInput" list="positionExamples" type="text" oninput="highlightChipMatch('positionChips', this.value)" placeholder="예: B2B 기술영업, 백엔드 엔지니어, AI 엔지니어">
-          <datalist id="positionExamples"></datalist>
-          <div id="positionChips" class="chip-row"></div>
+          <label>지원 트랙 선택 <span class="req-badge required">필수</span></label>
+          <div class="track-row" id="careerTrackRow">
+            <button type="button" class="track-btn active" data-track="junior" onclick="setCareerTrack('junior')">🌱 신입 / 주니어 트랙 (성장·기여 범위 중심)</button>
+            <button type="button" class="track-btn" data-track="experienced" onclick="setCareerTrack('experienced')">💼 경력 / 시니어 트랙 (실무 임팩트·정량 성과 중심)</button>
+          </div>
         </div>
       </div>
 
       <div class="form-grid-2">
-        <div>
-          <label for="resumeInput">자소서 · 이력서 · 포트폴리오 *</label>
+        <div class="step-section" style="margin-bottom:0;">
+          <div class="step-head">
+            <span>STEP 2. 자소서 · 이력서 · 포트폴리오 <span class="req-badge required">필수</span></span>
+          </div>
+          <label for="resumeInput">원문 입력 또는 파일 업로드</label>
           <div class="upload-box">
             <div>
               <input id="resumeFilesInput" type="file" accept=".pdf,.docx,.pptx,.md,.markdown,.txt" multiple style="font-size:12px;" title="파일 올리기 (.pdf·.docx·.pptx·.md·.txt)">
@@ -442,9 +521,12 @@
           <textarea id="resumeInput" oninput="updatePiiStatus()" placeholder="이력서, 경력기술서, 포트폴리오 텍스트를 붙여넣거나 위 파일 선택으로 업로드하세요."></textarea>
         </div>
 
-        <div>
-          <label for="jdInput">지원 직무 채용공고(JD) 주요 요구사항</label>
-          <textarea id="jdInput" style="min-height:110px; margin-bottom:8px;" placeholder="채용 공고 텍스트를 입력하거나, 캡처한 JD 이미지를 이 입력창에 바로 Ctrl+V로 붙여넣으세요!"></textarea>
+        <div class="step-section" style="margin-bottom:0;">
+          <div class="step-head">
+            <span>STEP 3. 지원 직무 채용공고(JD) <span class="req-badge recommended">강력 권장</span></span>
+          </div>
+          <label for="jdInput">채용공고 주요 요구사항 (텍스트 또는 캡처 Ctrl+V)</label>
+          <textarea id="jdInput" style="min-height:110px; margin-bottom:8px;" placeholder="채용 공고 텍스트를 입력하거나, 캡처한 JD 이미지를 이 입력창에 바로 Ctrl+V로 붙여넣으세요! (미등록 기업은 JD 입력 시 정확도가 크게 향상됩니다)"></textarea>
           <div class="jd-strip">
             <span>🖼️ 채용공고 화면 캡처도 위 입력창에 바로 <b>Ctrl+V</b> 붙여넣기 가능</span>
             <div style="display:flex; gap:6px; align-items:center;">
@@ -460,25 +542,32 @@
             <button type="button" class="btn-ghost" style="padding:4px 8px; font-size:11px;" onclick="clearJdImage()">✕ 제거</button>
           </div>
 
-          <div class="form-grid-2" style="margin-bottom:0;">
-            <div>
-              <label for="githubReposInput">GitHub 저장소 (쉼표 구분)</label>
-              <input id="githubReposInput" type="text" placeholder="예: owner/repo 또는 https://github.com/owner/repo">
+          <div style="margin-top:12px; padding-top:10px; border-top:1px dashed rgba(255,255,255,0.28);">
+            <div style="font-size:12.5px; font-weight:800; color:#FFFFFF; margin-bottom:6px;">
+              STEP 4. GitHub 코드 증거 연동 <span class="req-badge optional">선택 · 개발 직군 권장 / 비개발 직군 생략 가능</span>
             </div>
-            <div>
-              <label for="githubUserInput">GitHub 아이디</label>
-              <input id="githubUserInput" type="text" placeholder="예: dev-kim">
+            <div class="form-grid-2" style="margin-bottom:0;">
+              <div>
+                <label for="githubReposInput">GitHub 저장소 (쉼표 구분)</label>
+                <input id="githubReposInput" type="text" placeholder="예: owner/repo (비개발 직군은 비워두세요)">
+              </div>
+              <div>
+                <label for="githubUserInput">GitHub 아이디</label>
+                <input id="githubUserInput" type="text" placeholder="예: dev-kim">
+              </div>
             </div>
-          </div>
-          <div style="margin-top:8px;">
-            <label for="authorEmailsInput">추가 커밋 이메일 (선택)</label>
-            <input id="authorEmailsInput" type="text" placeholder="예: dev@users.noreply.github.com">
+            <div style="margin-top:8px;">
+              <label for="authorEmailsInput">추가 커밋 이메일 <span class="req-badge optional">선택</span></label>
+              <input id="authorEmailsInput" type="text" placeholder="예: dev@users.noreply.github.com">
+            </div>
           </div>
         </div>
       </div>
 
-      <div>
-        <label>심사 강도 선택</label>
+      <div class="step-section" style="margin-top:12px; margin-bottom:0;">
+        <div class="step-head" style="margin-bottom:4px;">
+          <span>심사 강도 선택 <span class="req-badge optional">선택 · 기본 3단계</span></span>
+        </div>
         <div class="strictness-row" id="strictnessRow">
           <button type="button" class="strict-btn" data-lvl="1" onclick="setStrictness(1)">1단계 · 아주 부드럽게<span>멘토 코칭 (60점)</span></button>
           <button type="button" class="strict-btn" data-lvl="2" onclick="setStrictness(2)">2단계 · 부드럽게<span>표준 HR (65점)</span></button>
@@ -510,6 +599,7 @@
         <h2>2. 진단 결과 리포트</h2>
         <span class="tag">서류 · 코드 · 채용공고 대조 완료</span>
       </div>
+      <div id="unregisteredBannerReport" class="unreg-report-alert"></div>
       <div id="verdictBanner" class="verdict-banner theme-hope">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
           <div style="flex:1; min-width:260px;">
@@ -520,6 +610,8 @@
           <button type="button" class="btn-doc-view" style="padding:10px 16px; font-size:13px;" onclick="openReportDocModal()">📄 종합 리포트 열기 ↗</button>
         </div>
       </div>
+      <div id="acesCombinedSection" class="synthesis-card" style="display:none;"></div>
+      <div id="positioningCard" class="synthesis-card" style="display:none; border-left-color:#33A495 !important;"></div>
 
       <div class="doc-toolbar">
         <div style="font-size:13px; color:#FFFFFF;">
@@ -642,10 +734,85 @@
       5: "5단계 · 아주 깐깐하게"
     };
     let currentStrictness = 3;
+    let currentCareerTrack = "junior";
+    let linkedAcesProfile = null;
     let currentReport = null;
     let currentFilter = "all";
     let selectedClaimId = null;
     let jdImageData = null;
+
+    function setCareerTrack(track) {
+      currentCareerTrack = track === "experienced" ? "experienced" : "junior";
+      document.querySelectorAll("#careerTrackRow .track-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.track === currentCareerTrack);
+      });
+    }
+
+    function decodeAcesHash(hashStr) {
+      try {
+        if (!hashStr || !hashStr.startsWith("#aces=")) return null;
+        const b64url = hashStr.slice(6).trim();
+        if (!b64url) return null;
+        const b64 = b64url.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((b64url.length + 3) % 4);
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const obj = JSON.parse(new TextDecoder().decode(bytes));
+        if (!obj || !Array.isArray(obj.scores) || obj.scores.length !== 6) return null;
+        if (obj.kind !== "self" && obj.kind !== "official") return null;
+        return obj;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function parseAcesHashFromUrl() {
+      const parsed = decodeAcesHash(window.location.hash || "");
+      if (parsed) {
+        try { localStorage.setItem("dmdg_aces_latest_profile", JSON.stringify(parsed)); } catch (_) {}
+        try { history.replaceState(null, document.title, window.location.pathname + window.location.search); } catch (_) {}
+      }
+    }
+
+    function loadLinkedAcesProfile() {
+      linkedAcesProfile = null;
+      try {
+        const raw = localStorage.getItem("dmdg_aces_latest_profile");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.scores) && parsed.scores.length === 6 && (parsed.kind === "self" || parsed.kind === "official")) {
+            linkedAcesProfile = parsed;
+          }
+        }
+      } catch (_) {}
+      renderAcesLinkedBanner();
+    }
+
+    function clearLinkedAcesProfile() {
+      linkedAcesProfile = null;
+      try { localStorage.removeItem("dmdg_aces_latest_profile"); } catch (_) {}
+      renderAcesLinkedBanner();
+    }
+
+    function renderAcesLinkedBanner() {
+      const bar = document.getElementById("acesLinkedBanner");
+      const badge = document.getElementById("acesLinkedBadge");
+      const summary = document.getElementById("acesLinkedSummary");
+      if (!bar || !badge || !summary) return;
+      if (!linkedAcesProfile) {
+        bar.style.display = "none";
+        return;
+      }
+      const isOff = linkedAcesProfile.kind === "official";
+      badge.className = "aces-badge-pill" + (isOff ? " official" : "");
+      badge.textContent = isOff ? "🔒 7대 공인시험 결합" : "비공인 자가진단 결합";
+      summary.innerHTML = `<strong>${escapeHtml(linkedAcesProfile.topJobName || "추천 직무")}</strong> · 6축 평균 <strong>${escapeHtml(String(linkedAcesProfile.mean ?? "-"))}점</strong> · RedPen 실행 시 최종 통합 합격 리포트가 자동 생성됩니다.`;
+      bar.style.display = "flex";
+      const posEl = document.getElementById("positionInput");
+      if (posEl && !posEl.value.trim() && linkedAcesProfile.topJobName) {
+        posEl.value = linkedAcesProfile.topJobName;
+      }
+    }
 
     if (window.pdfjsLib) {
       pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -1053,6 +1220,16 @@
         return;
       }
 
+      let idToken = null;
+      if (window.DMDGAccount && typeof window.DMDGAccount.requireGoogleLogin === "function") {
+        try {
+          await window.DMDGAccount.requireGoogleLogin("실제 서류·GitHub 3자 교차검증은 Google 로그인 후 일일 2회 무료로 이용하실 수 있습니다.");
+          idToken = await window.DMDGAccount.getIdToken();
+        } catch (_) {
+          return;
+        }
+      }
+
       const masked = maskPiiClient(resumeRaw);
       const reposRaw = document.getElementById("githubReposInput").value.trim();
       const repos = reposRaw ? reposRaw.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean) : [];
@@ -1065,12 +1242,14 @@
       btn.textContent = "⏳ 3자 교차검증 분석 중...";
       statusMsg.style.display = "block";
       statusMsg.style.background = "rgba(29, 40, 99, 0.88)";
-      statusMsg.textContent = "1) 브라우저 개인정보 가림 완료 → 2) GitHub 코드·커밋 수집 → 3) 기업 맞춤 AI 교차심사 실행 중...";
+      statusMsg.textContent = "1) Google 인증 & 개인정보 가림 완료 → 2) GitHub 코드·커밋 수집 → 3) 기업 맞춤 AI 교차심사 실행 중...";
 
       try {
+        const headers = { "Content-Type": "application/json" };
+        if (idToken) headers["Authorization"] = `Bearer ${idToken}`;
         const resp = await fetch(AUDIT_ENDPOINT, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers,
           body: JSON.stringify({
             company,
             department: document.getElementById("departmentInput").value.trim(),
@@ -1082,10 +1261,20 @@
             github_repos: repos,
             github_username: document.getElementById("githubUserInput").value.trim(),
             author_emails: authorEmails,
-            strictness_level: currentStrictness
+            strictness_level: currentStrictness,
+            career_track: currentCareerTrack,
+            aces_profile: linkedAcesProfile
           })
         });
         const data = await resp.json();
+        if (data && data.quota && window.DMDGAccount) {
+          window.DMDGAccount.updateQuotaFromResponse(data.quota);
+        }
+        if (resp.status === 429) {
+          statusMsg.style.background = "rgba(180, 83, 9, 0.94)";
+          statusMsg.textContent = `⏳ ${data.message || "오늘의 무료 교차검증 횟수를 모두 사용했습니다."} (상단 1초 체험 데모 3종은 계속 무제한 이용 가능합니다)`;
+          return;
+        }
         if (!resp.ok || !data.ok) {
           throw new Error(data.message || `HTTP ${resp.status}`);
         }
@@ -1100,18 +1289,66 @@
       }
     }
 
+    function resolveLocalSynthesis(report) {
+      if (report.aces_cross_synthesis && report.aces_cross_synthesis.enabled) return report.aces_cross_synthesis;
+      if (!linkedAcesProfile || !Array.isArray(linkedAcesProfile.scores)) return null;
+      const scores = linkedAcesProfile.scores.map((v) => Math.max(0, Math.min(100, Number(v) || 0)));
+      const acesMean = Math.round((scores.reduce((a, b) => a + b, 0) / 6) * 10) / 10;
+      const redpenScore = Number(report.summary?.overall_score || 0);
+      const consistency = Number(report.summary?.consistency_score || 0);
+      const verifiedCount = Number(report.summary?.verified_count || 0);
+      const highRisk = Number(report.summary?.high_risk_count || 0);
+      const cutoff = Number(report.dynamic_persona?.strictness?.cutoff || 70);
+      const combinedScore = Math.max(0, Math.min(100, Math.round(redpenScore * 0.65 + acesMean * 0.35)));
+      const combinedVerdict = combinedScore >= cutoff ? "PASS" : combinedScore >= cutoff - 12 ? "BORDERLINE" : "REJECT";
+      const isOff = linkedAcesProfile.kind === "official";
+      const gapInsights = [];
+      if (acesMean >= 70 && (consistency < 70 || verifiedCount === 0)) {
+        gapInsights.push({ badge: "🔍 고역량 · 저증빙", title: "보유 역량 대비 서류·GitHub 증빙이 부족합니다", detail: `A.C.E.S 평균 ${acesMean}점 대비 서류-코드 정합성(${consistency}점)을 수치·코드 링크로 보강하세요.` });
+      }
+      if (acesMean < 60 && (highRisk >= 1 || consistency < 65)) {
+        gapInsights.push({ badge: "🚨 저역량 · 과포장 위험", title: "기초 역량 대비 서류 표현이 과포장되어 있습니다", detail: `고위험 지적(${highRisk}건)을 사실 기반으로 낮추고 약점 축을 보강하세요.` });
+      }
+      if (gapInsights.length === 0) {
+        gapInsights.push({ badge: "✅ 통합 균형 분석", title: `통합 점수 ${combinedScore}점 (${combinedVerdict})`, detail: `A.C.E.S(${acesMean}점)와 RedPen(${redpenScore}점)이 결합되었습니다.` });
+      }
+      return {
+        enabled: true,
+        verification_kind: isOff ? "official" : "self",
+        verification_badge: isOff ? "🔒 7대 공인시험 결합" : "비공인 자가진단 결합",
+        aces_mean: acesMean,
+        redpen_score: redpenScore,
+        combined_score: combinedScore,
+        combined_verdict: combinedVerdict,
+        cutoff_score: cutoff,
+        top_job_name: linkedAcesProfile.topJobName || "",
+        tier_title: linkedAcesProfile.tierTitle || "",
+        gap_insights: gapInsights
+      };
+    }
+
     function renderReport(report) {
       currentReport = report;
       currentFilter = "all";
       const sec = document.getElementById("reportSection");
       sec.style.display = "block";
 
+      const p = report.dynamic_persona || {};
+      const unregEl = document.getElementById("unregisteredBannerReport");
+      const unregNotice = report.unregistered_company_notice || (p.preset_matched === false ? `선택하신 기업('${p.official_name || "입력 기업"}')은 7대 프리셋 외 기업(또는 테스트 회사명)입니다. 실제 기업 공식 심사·실사가 아니며 입력하신 채용공고(JD) 기반 AI 모의 검증 결과입니다.` : "");
+      if (unregEl) {
+        if (unregNotice) {
+          unregEl.style.display = "block";
+          unregEl.innerHTML = `<strong>⚠️ 미등록 기업 · 입력 JD 기반 AI 모의 검증 안내:</strong> ${escapeHtml(unregNotice)}`;
+        } else {
+          unregEl.style.display = "none";
+        }
+      }
+
       const banner = document.getElementById("verdictBanner");
       banner.className = `verdict-banner theme-${report.verdict_banner.theme || "hope"}`;
       document.getElementById("verdictTitle").textContent = report.verdict_banner.label;
       document.getElementById("verdictSub").textContent = report.verdict_banner.headline;
-
-      const p = report.dynamic_persona || {};
       document.getElementById("personaMeta").textContent =
         `심사 페르소나: ${p.persona_title || ""}  |  검증 강도: ${p.strictness?.badge || ""}  |  엔진: ${report.summary?.engine_mode || ""}`;
 
@@ -1120,6 +1357,54 @@
       document.getElementById("mJdFit").textContent = `${report.summary.jd_fit_score}점`;
       document.getElementById("mHighRisk").textContent = `${report.summary.high_risk_count}건`;
       document.getElementById("mVerified").textContent = `${report.summary.verified_count}건`;
+
+      const syn = resolveLocalSynthesis(report);
+      report.__resolvedSynthesis = syn;
+      const synEl = document.getElementById("acesCombinedSection");
+      if (synEl) {
+        if (syn && syn.enabled) {
+          const isOff = syn.verification_kind === "official";
+          synEl.style.display = "block";
+          synEl.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+              <div>
+                <span class="aces-badge-pill ${isOff ? "official" : ""}" style="background:${isOff ? "#ECFDF5" : "#EFF6FF"}; color:${isOff ? "#047857" : "#1D4ED8"}; border-color:${isOff ? "#10B981" : "#93C5FD"};">${escapeHtml(syn.verification_badge)}</span>
+                <h3 style="font-size:16px; font-weight:800; color:#1D2863; margin:6px 0 0 0;">🏆 A.C.E.S × RedPen 최종 통합 합격 판정</h3>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:11px; color:#64748B; font-weight:700;">통합 점수 (RedPen 65% + A.C.E.S 35%)</div>
+                <div style="font-size:24px; font-weight:900; color:#1D2863;">${syn.combined_score}점 <span style="font-size:13px; color:#E05B09;">(${escapeHtml(syn.combined_verdict)})</span></div>
+              </div>
+            </div>
+            <div style="font-size:12.5px; color:#334155; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:10px 12px;">
+              <strong>연동 직무:</strong> ${escapeHtml(syn.top_job_name || "-")} · <strong>A.C.E.S 평균:</strong> ${syn.aces_mean}점 · <strong>RedPen 점수:</strong> ${syn.redpen_score}점 (합격 기준 ${syn.cutoff_score}점)
+            </div>
+            <div class="gap-insight-grid">
+              ${(syn.gap_insights || []).map((g) => `<div class="gap-insight-item"><div style="font-weight:800; color:#1D2863; margin-bottom:4px;">${escapeHtml(g.badge)} · ${escapeHtml(g.title)}</div><div>${escapeHtml(g.detail)}</div></div>`).join("")}
+            </div>
+          `;
+        } else {
+          synEl.style.display = "none";
+        }
+      }
+
+      const posEl = document.getElementById("positioningCard");
+      const sp = report.strategic_positioning;
+      if (posEl) {
+        if (sp && sp.recommended_pivot) {
+          posEl.style.display = "block";
+          posEl.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+              <h3 style="font-size:15px; font-weight:800; color:#185F56; margin:0;">🧭 지원 트랙 전략적 포지셔닝 전환 추천</h3>
+              <span style="font-size:11.5px; font-weight:800; background:#CCFBF1; color:#115E59; padding:3px 9px; border-radius:999px;">${escapeHtml(sp.track_label || "")}</span>
+            </div>
+            <div style="font-size:13px; color:#0F172A; font-weight:700; margin-bottom:6px;">${escapeHtml(sp.recommended_pivot)}</div>
+            <ul style="padding-left:18px; font-size:12.5px; color:#334155; line-height:1.65;">${(sp.action_bullets || []).map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>
+          `;
+        } else {
+          posEl.style.display = "none";
+        }
+      }
 
       const ratio = report.github_summary?.author_stats?.author_ratio;
       document.getElementById("ghStatBadge").textContent =
@@ -1438,6 +1723,15 @@
       const deptVal = document.getElementById("departmentInput").value;
       const posVal = document.getElementById("positionInput").value;
       const matched = PRESET_ROLE_MAP.find((p) => p.match.test(compVal));
+      const noticeEl = document.getElementById("companyPresetNotice");
+      if (noticeEl) {
+        if (compVal.trim() && !matched) {
+          noticeEl.style.display = "block";
+          noticeEl.textContent = "ℹ️ 7대 프리셋 외 기업(또는 테스트 회사명)입니다. 실제 기업 공식 심사가 아니며 STEP 3에 채용공고(JD)를 입력하시면 입력 JD 기반 AI 모의 검증 정밀도가 크게 높아집니다.";
+        } else {
+          noticeEl.style.display = "none";
+        }
+      }
       const depts = matched ? matched.depts : DEFAULT_DEPTS;
       const positions = matched ? matched.positions : DEFAULT_POSITIONS;
 
@@ -1614,6 +1908,11 @@
             심사 페르소나: ${escapeHtml(p.persona_title || "")} | 강도: ${escapeHtml(p.strictness?.badge || "")} | 생성일시: ${escapeHtml(report.generated_at || "")}
           </div>
         </div>
+        ${(report.unregistered_company_notice || p.preset_matched === false) ? `
+          <div style="background:#FFFBEB; border:1px solid #F59E0B; border-left:5px solid #D97706; border-radius:8px; padding:9px 12px; margin-bottom:10px; font-size:11.5px; color:#78350F;">
+            <strong>⚠️ 미등록 기업 AI 모의 검증:</strong> 실제 기업 공식 심사·실사가 아니며 입력하신 채용공고(JD) 기반 AI 모의 검증 결과입니다.
+          </div>
+        ` : ""}
         <div style="background:#FFF7ED; border:1px solid #FDBA74; border-left:5px solid #E05B09; border-radius:10px; padding:12px;">
           <div style="font-size:15px; font-weight:800; color:#9A3B03;">${escapeHtml(report.verdict_banner?.label || "")}</div>
           <div style="font-size:12.5px; color:#334155; margin-top:4px;">${escapeHtml(report.verdict_banner?.headline || "")}</div>
@@ -1635,6 +1934,13 @@
             <div>🛡️ <strong>문서완성·보안의식:</strong> ${radar.doc_security}점</div>
           </div>
         </div>
+        ${report.__resolvedSynthesis ? `
+          <div class="a4-section" style="background:#EEF2FF; border:1px solid #C7D2FE; border-radius:10px; padding:12px;">
+            <h4 style="color:#1D2863; margin-bottom:6px;">0-1. A.C.E.S × RedPen 통합 합격 판정 (${escapeHtml(report.__resolvedSynthesis.verification_badge)})</h4>
+            <div style="font-size:12.5px; font-weight:800; color:#1D2863; margin-bottom:6px;">통합 점수: ${report.__resolvedSynthesis.combined_score}점 (${escapeHtml(report.__resolvedSynthesis.combined_verdict)}) · A.C.E.S 평균 ${report.__resolvedSynthesis.aces_mean}점 · RedPen ${report.__resolvedSynthesis.redpen_score}점</div>
+            ${(report.__resolvedSynthesis.gap_insights || []).map((g) => `<div style="font-size:11.5px; color:#334155; margin-top:4px;">• <strong>${escapeHtml(g.badge)}</strong> ${escapeHtml(g.detail)}</div>`).join("")}
+          </div>
+        ` : ""}
         <div class="a4-section">
           <h4 style="color:#9A3B03; margin-bottom:6px;">1. 서류-코드-기업 상세 교차검증 내역</h4>
           ${claimsHtml}
@@ -1688,6 +1994,11 @@
     }
 
     window.addEventListener("DOMContentLoaded", () => {
+      if (window.DMDGAccount && typeof window.DMDGAccount.init === "function") {
+        window.DMDGAccount.init("#dmdgAccountWidget", { theme: "light" });
+      }
+      parseAcesHashFromUrl();
+      loadLinkedAcesProfile();
       if (!isPdfDownloadAllowed()) {
         document.body.classList.add("pdf-locked-2027");
       } else {

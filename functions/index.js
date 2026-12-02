@@ -1384,22 +1384,75 @@ exports.streamShowcasePdf = onRequest({
   }
 });
 
-// 16. 이력서·자소서 ↔ GitHub ↔ 지원기업(JD) 3자 교차검증 서비스 (Zero-Retention)
+function getKstDateKey(now = new Date()) {
+  const kst = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+  return kst.toISOString().slice(0, 10);
+}
+
+async function verifyBearerUser(req) {
+  const authHeader = String(req.headers.authorization || "");
+  if (!authHeader.startsWith("Bearer ")) return null;
+  const idToken = authHeader.slice(7).trim();
+  if (!idToken) return null;
+  try {
+    return await admin.auth().verifyIdToken(idToken);
+  } catch (_) {
+    return null;
+  }
+}
+
+async function resolveUserQuotaPolicy(uid) {
+  const db = admin.firestore();
+  const userSnap = await db.collection("users").doc(uid).get();
+  const userData = userSnap.exists ? (userSnap.data() || {}) : {};
+  const purchasedBookCount = Array.isArray(userData.purchasedBooks) ? userData.purchasedBooks.length : 0;
+
+  let isPro = userData.premium === true;
+  if (!isPro && userData.bookPassActive === true) {
+    const expMs = userData.bookPassExpiresAt ? parseTimestampMs(userData.bookPassExpiresAt, 0) : 0;
+    if (!expMs || Date.now() <= expMs) {
+      isPro = true;
+    }
+  }
+
+  if (isPro) {
+    return {
+      plan: "pro",
+      planLabel: userData.bookPassActive ? "패스 / 구독 이용권" : "Pro 구독 이용권",
+      dailyLimit: 50,
+      purchasedBookCount
+    };
+  }
+
+  return {
+    plan: "free_trial",
+    planLabel: "무료 체험 (~2026.12.31)",
+    dailyLimit: 2,
+    purchasedBookCount
+  };
+}
+
+function setAuditCorsHeaders(req, res, methods = "POST, OPTIONS") {
+  const origin = String(req.headers.origin || "");
+  const allowedOrigin = !origin || isAllowedViewerOrigin(origin) || /^https:\/\/([a-z0-9-]+\.)?(dmdg-live\.com|pages\.dev)$/i.test(origin);
+  if (allowedOrigin && origin) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+  }
+  res.setHeader("Access-Control-Allow-Methods", methods);
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.setHeader("Cache-Control", "private, no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  return allowedOrigin;
+}
+
+// 16. 이력서·자소서 ↔ GitHub ↔ 지원기업(JD) 3자 교차검증 서비스 (Zero-Retention + Google Auth 일일 무료 제한)
 exports.runCareerCrossAudit = onRequest({
   secrets: ["GEMINI_API_KEY", "GITHUB_TOKEN"],
   timeoutSeconds: 180,
   memory: "512MiB"
 }, async (req, res) => {
-  const origin = String(req.headers.origin || "");
-  const allowedOrigin = isAllowedViewerOrigin(origin) || /^https:\/\/([a-z0-9-]+\.)?(dmdg-live\.com|pages\.dev)$/i.test(origin);
-  if (allowedOrigin && origin) {
-    res.setHeader("Access-Control-Allow-Origin", origin);
-    res.setHeader("Vary", "Origin");
-  }
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
-  res.setHeader("Cache-Control", "private, no-store");
-  res.setHeader("X-Content-Type-Options", "nosniff");
+  const allowedOrigin = setAuditCorsHeaders(req, res, "POST, OPTIONS");
 
   if (req.method === "OPTIONS") {
     res.status(204).send("");
@@ -1411,8 +1464,18 @@ exports.runCareerCrossAudit = onRequest({
     return;
   }
 
-  if (origin && !allowedOrigin) {
+  if (req.headers.origin && !allowedOrigin) {
     res.status(403).json({ ok: false, code: "ORIGIN_FORBIDDEN", message: "허용되지 않은 도메인 오리진입니다." });
+    return;
+  }
+
+  const decodedUser = await verifyBearerUser(req);
+  if (!decodedUser || !decodedUser.uid) {
+    res.status(401).json({
+      ok: false,
+      code: "AUTH_REQUIRED",
+      message: "실제 3자 교차검증은 Google 로그인이 필요합니다."
+    });
     return;
   }
 
@@ -1431,6 +1494,56 @@ exports.runCareerCrossAudit = onRequest({
     return;
   }
 
+  const uid = decodedUser.uid;
+  const dateKey = getKstDateKey();
+  const policy = await resolveUserQuotaPolicy(uid);
+  const db = admin.firestore();
+  const usageRef = db.collection("daily_usage").doc(`${uid}_${dateKey}`);
+  const expiresAt = admin.firestore.Timestamp.fromDate(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000));
+
+  let reservedCount = 0;
+  try {
+    const txRes = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(usageRef);
+      const prevCount = snap.exists ? Number((snap.data() || {}).count || 0) : 0;
+      if (prevCount >= policy.dailyLimit) {
+        return { allowed: false, count: prevCount };
+      }
+      const nextCount = prevCount + 1;
+      tx.set(usageRef, {
+        uid,
+        dateKey,
+        count: nextCount,
+        plan: policy.plan,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        expiresAt
+      }, { merge: true });
+      return { allowed: true, count: nextCount };
+    });
+
+    if (!txRes.allowed) {
+      res.status(429).json({
+        ok: false,
+        code: "DAILY_LIMIT_EXCEEDED",
+        message: `오늘의 무료 3자 교차검증 한도(일 ${policy.dailyLimit}회)를 모두 사용하셨습니다. 내일 00:00(KST)에 초기화됩니다.`,
+        quota: {
+          used: txRes.count,
+          limit: policy.dailyLimit,
+          remaining: 0,
+          plan: policy.plan,
+          planLabel: policy.planLabel,
+          dateKey
+        }
+      });
+      return;
+    }
+    reservedCount = txRes.count;
+  } catch (quotaErr) {
+    console.error("daily_usage transaction error:", quotaErr.message || quotaErr);
+    res.status(500).json({ ok: false, code: "QUOTA_CHECK_FAILED", message: "사용량 확인 중 오류가 발생했습니다." });
+    return;
+  }
+
   try {
     const report = await runCrossAudit({
       company,
@@ -1444,20 +1557,99 @@ exports.runCareerCrossAudit = onRequest({
       github_username: String(body.github_username || ""),
       author_emails: Array.isArray(body.author_emails) ? body.author_emails : [],
       max_files_per_repo: Number(body.max_files_per_repo || 8),
-      strictness_level: Number(body.strictness_level || 3)
+      strictness_level: Number(body.strictness_level || 3),
+      career_track: String(body.career_track || ""),
+      aces_profile: body.aces_profile && typeof body.aces_profile === "object" ? body.aces_profile : null
     }, {
       geminiApiKey: process.env.GEMINI_API_KEY || "",
       groqApiKey: process.env.GROQ_API_KEY || "",
       githubToken: process.env.GITHUB_TOKEN || ""
     });
 
-    res.status(200).json({ ok: true, report });
+    res.status(200).json({
+      ok: true,
+      report,
+      quota: {
+        used: reservedCount,
+        limit: policy.dailyLimit,
+        remaining: Math.max(0, policy.dailyLimit - reservedCount),
+        plan: policy.plan,
+        planLabel: policy.planLabel,
+        dateKey
+      }
+    });
   } catch (err) {
+    // 분석 실패 시 선차감한 일일 횟수 복구
+    try {
+      await db.runTransaction(async (tx) => {
+        const snap = await tx.get(usageRef);
+        if (!snap.exists) return;
+        const cur = Number((snap.data() || {}).count || 0);
+        if (cur > 0) {
+          tx.set(usageRef, { count: cur - 1, updatedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+        }
+      });
+    } catch (_) {}
     console.error("runCareerCrossAudit error:", err.message || err);
     res.status(500).json({
       ok: false,
       code: "CROSS_AUDIT_FAILED",
       message: err.message || "교차 검증 처리 중 오류가 발생했습니다."
     });
+  }
+});
+
+// 17. 우측 상단 계정 설정(⚙️) 드롭다운용 구독·잔여 횟수 조회 API
+exports.getAccountQuota = onRequest({
+  timeoutSeconds: 30,
+  memory: "256MiB"
+}, async (req, res) => {
+  const allowedOrigin = setAuditCorsHeaders(req, res, "GET, POST, OPTIONS");
+
+  if (req.method === "OPTIONS") {
+    res.status(204).send("");
+    return;
+  }
+
+  if (req.method !== "GET" && req.method !== "POST") {
+    res.status(405).json({ ok: false, code: "METHOD_NOT_ALLOWED", message: "GET 또는 POST 요청만 허용됩니다." });
+    return;
+  }
+
+  if (req.headers.origin && !allowedOrigin) {
+    res.status(403).json({ ok: false, code: "ORIGIN_FORBIDDEN", message: "허용되지 않은 도메인 오리진입니다." });
+    return;
+  }
+
+  const decodedUser = await verifyBearerUser(req);
+  if (!decodedUser || !decodedUser.uid) {
+    res.status(401).json({ ok: false, code: "AUTH_REQUIRED", message: "Google 로그인이 필요합니다." });
+    return;
+  }
+
+  try {
+    const uid = decodedUser.uid;
+    const dateKey = getKstDateKey();
+    const policy = await resolveUserQuotaPolicy(uid);
+    const usageSnap = await admin.firestore().collection("daily_usage").doc(`${uid}_${dateKey}`).get();
+    const usedToday = usageSnap.exists ? Number((usageSnap.data() || {}).count || 0) : 0;
+
+    res.status(200).json({
+      ok: true,
+      uid,
+      email: decodedUser.email || "",
+      displayName: decodedUser.name || "",
+      plan: policy.plan,
+      planLabel: policy.planLabel,
+      auditDailyLimit: policy.dailyLimit,
+      auditUsedToday: usedToday,
+      auditRemainingToday: Math.max(0, policy.dailyLimit - usedToday),
+      dateKey,
+      purchasedBookCount: policy.purchasedBookCount,
+      downloadPolicy: "~2026.12.31 웹 무료 열람 · 2027.01.01 PDF 다운로드 오픈"
+    });
+  } catch (err) {
+    console.error("getAccountQuota error:", err.message || err);
+    res.status(500).json({ ok: false, code: "QUOTA_FETCH_FAILED", message: "계정 상태 조회 중 오류가 발생했습니다." });
   }
 });

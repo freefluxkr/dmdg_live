@@ -11,7 +11,10 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <!-- Firebase Compat SDK & A.C.E.S Tamper-Lock Module -->
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/dmdg_account_ui.js"></script>
   <script src="js/aces_score_lock.js"></script>
 
   <style>
@@ -559,9 +562,10 @@
     <header class="app-header">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
         <span style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; font-weight: 700; font-size: 11px; padding: 3px 8px; border-radius: 4px; border: 1px solid rgba(56, 189, 248, 0.3);">DMDG Enterprise HR-Tech</span>
-        <div style="display: flex; gap: 12px; align-items: center;">
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
           <a href="https://audit.dmdg-live.com/" class="t7-audit-pill">🔍 서류×GitHub 3자 교차검증 (RedPen)</a>
           <a href="https://dmdg-live.com/" style="color: #38bdf8; font-size: 12px; text-decoration: none;">🏛️ 메인 포털로 돌아가기</a>
+          <div id="dmdgAccountWidget"></div>
         </div>
       </div>
       <h1>🎯 A.C.E.S IT/AI 직무 추천 &amp; 채용 JD 정밀 진단 콘솔</h1>
@@ -988,7 +992,10 @@
           <button class="sample-btn" onclick="loadSamplePreset('genai')" style="border-color: rgba(6, 182, 212, 0.5); color: #38bdf8;">🚀 2년차 GenAI</button>
           <button class="sample-btn" onclick="loadSamplePreset('research')" style="border-color: rgba(168, 85, 247, 0.5); color: #c084fc;">🔬 AI 연구원</button>
         </div>
-        <button class="btn-pdf-download" id="btnDownloadReportPdf" onclick="downloadReportPDF()">🔒 성적표 PDF 다운로드 (2027.01.01 오픈 · 웹 무료 열람)</button>
+        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+          <button type="button" onclick="goToRedPenWithAces()" style="background: linear-gradient(135deg, #F06E28, #ea580c); color: #fff; border: none; border-radius: 8px; padding: 9px 14px; font-size: 12.5px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 12px rgba(240, 110, 40, 0.35);">🔴 STEP 2 · RedPen 교차검증 연동 ➔</button>
+          <button class="btn-pdf-download" id="btnDownloadReportPdf" onclick="downloadReportPDF()">🔒 성적표 PDF 다운로드 (2027.01.01 오픈 · 웹 무료 열람)</button>
+        </div>
       </div>
 
       <!-- Printable Report Container -->
@@ -1143,6 +1150,29 @@
               </div>
             </div>
           </div>
+        </div>
+
+        <!-- 3중 매칭 추천 포트폴리오 2종 & STEP 2 RedPen 자동 이관 대형 배너 -->
+        <div id="portfolioRecSection" style="background: #0f172a; border: 1.5px solid rgba(16, 185, 129, 0.35); border-radius: 14px; padding: 24px; margin-top: 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
+            <div>
+              <span style="background: rgba(16, 185, 129, 0.2); color: #34d399; font-size: 11px; font-weight: 900; padding: 3px 8px; border-radius: 4px;">3중 매칭 · 직무 × 티어 × 약점 보완</span>
+              <h3 style="color: #f8fafc; font-size: 17px; font-weight: 800; margin: 6px 0 0 0;">🛠️ 합격 확률을 높이는 추천 포트폴리오 2종</h3>
+            </div>
+            <span id="portfolioMatchMeta" style="font-size: 12px; color: #94a3b8; font-weight: 700;"></span>
+          </div>
+          <div id="portfolioRecGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;"></div>
+        </div>
+
+        <div id="redpenHandoffBanner" style="margin-top: 20px; border-radius: 14px; padding: 22px 24px; background: linear-gradient(135deg, rgba(29, 40, 99, 0.92), rgba(13, 122, 111, 0.85)); border: 1.5px solid rgba(56, 189, 248, 0.45); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+          <div style="flex: 1 1 320px;">
+            <div id="redpenHandoffBadge" style="display: inline-block; background: rgba(240, 110, 40, 0.25); border: 1px solid #fb923c; color: #fdba74; font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 9999px; margin-bottom: 6px;">STEP 2 자동 이관 준비 완료</div>
+            <h3 id="redpenHandoffTitle" style="color: #ffffff; font-size: 18px; font-weight: 900; margin: 0 0 4px 0;">이 역량 진단 결과를 그대로 들고 RedPen 3자 교차검증으로 이동하세요</h3>
+            <p id="redpenHandoffDesc" style="color: #cbd5e1; font-size: 13px; margin: 0; line-height: 1.5;">이력서·GitHub 코드와 지금 진단한 A.C.E.S 6축 점수를 결합해 최종 통합 합격 판정 리포트를 생성합니다. (이력서 원문 미저장 · 6축 요약만 전달)</p>
+          </div>
+          <button type="button" onclick="goToRedPenWithAces()" style="background: linear-gradient(135deg, #F06E28, #ea580c); color: #fff; border: none; border-radius: 10px; padding: 13px 22px; font-size: 14px; font-weight: 900; cursor: pointer; box-shadow: 0 6px 18px rgba(240, 110, 40, 0.45); white-space: nowrap;">
+            🔴 STEP 2 · RedPen 통합 검증 시작 ➔
+          </button>
         </div>
 
         <!-- Official Seal Footer -->
@@ -1475,15 +1505,23 @@
         document.getElementById('reportModeBadge').innerText = '🔬 [샘플 3] AI 모델 연구원 (90점대 코어)';
       }
       setReportTypeBadge('sample');
-      executeFullAnalysis(scores);
+      executeFullAnalysis(scores, 'sample');
       setTimeout(() => {
         const target = document.getElementById('resultSection');
         if (target) target.scrollIntoView({ behavior: 'smooth' });
       }, 100);
     }
 
-    // ── Calculate from Sliders (Mode 1) ──
-    function calculateFromSliders() {
+    // ── Calculate from Sliders (Mode 1 — Google 로그인 필수) ──
+    async function calculateFromSliders() {
+      if (window.DMDGAccount && typeof window.DMDGAccount.requireGoogleLogin === 'function') {
+        try {
+          await window.DMDGAccount.requireGoogleLogin('직무 추천 실제 진단은 Google 로그인 후 무료로 이용하실 수 있습니다.');
+        } catch (_) {
+          return;
+        }
+      }
+
       const pA = (parseInt(document.getElementById('q_a1').value) + parseInt(document.getElementById('q_a2').value) + parseInt(document.getElementById('q_a3').value)) / 3;
       const pC = (parseInt(document.getElementById('q_c1').value) + parseInt(document.getElementById('q_c2').value) + parseInt(document.getElementById('q_c3').value)) / 3;
       const pE = (parseInt(document.getElementById('q_e1').value) + parseInt(document.getElementById('q_e2').value) + parseInt(document.getElementById('q_e3').value)) / 3;
@@ -1498,7 +1536,7 @@
 
       setReportTypeBadge('self');
       document.getElementById('reportModeBadge').innerText = '5분 쾌속 자가진단 (비공인 · 시험 성적 미연동)';
-      executeFullAnalysis([math, coding, data, genai, biz, arch]);
+      executeFullAnalysis([math, coding, data, genai, biz, arch], 'self');
     }
 
     // ── Locked Score UI Sync & Anti-Tamper Guard ──
@@ -1620,8 +1658,15 @@
       }
     }
 
-    // ── Calculate from Official 7 Exams (Mode 2 — Verified State Only) ──
-    function calculateFromOfficialExams() {
+    // ── Calculate from Official 7 Exams (Mode 2 — Verified State + Google 로그인 필수) ──
+    async function calculateFromOfficialExams() {
+      if (window.DMDGAccount && typeof window.DMDGAccount.requireGoogleLogin === 'function') {
+        try {
+          await window.DMDGAccount.requireGoogleLogin('공인 시험 연동 직무 추천 진단은 Google 로그인 후 이용하실 수 있습니다.');
+        } catch (_) {
+          return;
+        }
+      }
       if (!window.DMDGScoreLock) return;
       syncLockedScoreInputs();
       const verifiedCount = window.DMDGScoreLock.getVerifiedCount();
@@ -1655,7 +1700,7 @@
 
       setReportTypeBadge('official');
       document.getElementById('reportModeBadge').innerText = `공인 검증 성적표 연동 (${verifiedCount}/7과목 검증완료 · 수정불가)`;
-      executeFullAnalysis([m, c, d, g, b, a]);
+      executeFullAnalysis([m, c, d, g, b, a], 'official');
     }
 
     // 무결성 서명 URL 및 로컬 검증 저장소 연동
@@ -1680,7 +1725,158 @@
     });
 
     // ── Full Recommendation & JD Analytics Execution Engine ──
-    function executeFullAnalysis(userScores) {
+    let __acesLastReportKind = 'self';
+    let __acesLatestProfile = null;
+
+    const JOB_PORTFOLIO_BLUEPRINTS = {
+      0: {
+        coreTitle: 'vLLM·FastAPI 분산 서빙 & Prometheus 관측 파이프라인',
+        coreStacks: ['Python', 'FastAPI', 'Docker', 'Prometheus/Grafana'],
+        coreChecklist: ['부하 테스트(RPS/Latency P95) 벤치마크 리포트 포함', 'Dockerfile + docker-compose 원클릭 재현 구성', '장애 복구/OOM 대응 트러블슈팅 README 작성'],
+        bookTitle: '도서 27권 · VRAM 3GB 로컬 AI 에이전트 풀스택',
+        bookUrl: 'https://books.dmdg-live.com/'
+      },
+      1: {
+        coreTitle: 'LoRA 경량 파인튜닝 & 정량 평가(Eval) 재현 벤치마크',
+        coreStacks: ['PyTorch', 'Transformers/PEFT', 'Weights & Biases', 'Python'],
+        coreChecklist: ['Baseline vs Fine-tuned 정량 지표 비교표 수록', 'Seed 고정 재현 스크립트 및 데이터 전처리 파이프라인 분리', 'Ablation Study 실험 로그 정리'],
+        bookTitle: '도서 18권 · AI 모델 경량화 및 지속 메모리 정렬',
+        bookUrl: 'https://books.dmdg-live.com/'
+      },
+      2: {
+        coreTitle: '멀티 에이전트 RAG 웹 서비스 + Guardrail 실시간 보안 검증',
+        coreStacks: ['FastAPI/Node', 'RAG/VectorDB', 'Streaming UI', 'Firebase/Auth'],
+        coreChecklist: ['할루시네이션·PII 필터링 테스트 케이스 5종 이상 구현', '응답 스트리밍(SSE) 체감 지연 개선 전후 비교', '실제 배포 URL 및 아키텍처 시퀀스 다이어그램 첨부'],
+        bookTitle: '도서 30권 · 실전 GraphRAG & MCP 에이전트',
+        bookUrl: 'https://books.dmdg-live.com/'
+      },
+      3: {
+        coreTitle: '실시간 스트리밍 레이크하우스(Kafka→Iceberg) & RAG ETL 파이프라인',
+        coreStacks: ['Kafka', 'Spark/DuckDB', 'Iceberg', 'Airflow'],
+        coreChecklist: ['데이터 스키마 검증·중복 제거(Idempotency) 테스트 포함', '처리량(Throughput) 및 파티셔닝 전후 쿼리 속도 비교', 'DAG 의존성 그래프 및 장애 재처리 가이드 명시'],
+        bookTitle: '도서 23권 · SmartCar Lakehouse & Airflow',
+        bookUrl: 'https://books.dmdg-live.com/'
+      },
+      4: {
+        coreTitle: '엔터프라이즈 AI 도입 ROI 시뮬레이터 & 보안 거버넌스 설계서',
+        coreStacks: ['Architecture Design', 'ROI Modeling', 'LLM Security', 'PoC Demo'],
+        coreChecklist: ['비용·지연시간·정확도 3축 의사결정 Trade-off 표 포함', '온프레미스 vs 클라우드 하이브리드 보안 아키텍처 도식화', '실제 동작하는 PoC 화면 또는 API 데모 연결'],
+        bookTitle: '도서 32권 · 엔터프라이즈 디지털 트윈 & 아키텍처',
+        bookUrl: 'https://books.dmdg-live.com/'
+      },
+      5: {
+        coreTitle: 'INT4/GGUF 양자화 온디바이스 추론 엔진 & VRAM/발열 동적 스케일러',
+        coreStacks: ['ONNX/TensorRT', 'llama.cpp/GGUF', 'C++/Python', 'Edge Profiling'],
+        coreChecklist: ['FP16 대비 INT4/INT8 메모리·속도·정확도 손실 실측표 첨부', '메모리 누수·스파이크 방어 프로파일링 캡처 포함', '저사양 타겟 기기(3GB VRAM/모바일) 실행 재현 가이드'],
+        bookTitle: '도서 27권 · 3GB VRAM 온디바이스 풀스택 실무',
+        bookUrl: 'https://books.dmdg-live.com/'
+      }
+    };
+
+    const AXIS_PATCH_PROJECTS = {
+      '수학/알고리즘': { title: '코사인 유사도·랭킹 스코어링 엔진 수학적 최적화 모듈', stack: 'NumPy / Vector Math', check: '시간복잡도 O(N) 개선 벤치마크 및 단위 테스트 수록' },
+      'SW 코딩': { title: '비동기 테스트 자동화(Pytest/Jest) & CI 무결성 가드 구축', stack: 'Pytest / GitHub Actions', check: '핵심 비즈니스 로직 커버리지 80%+ 및 린트 자동화' },
+      '데이터/인프라': { title: 'Docker Compose 멀티 컨테이너 + Redis 캐시·모니터링 스택', stack: 'Docker / Redis / SQL', check: '캐시 히트율 측정 로그 및 DB 인덱스 실행계획 비교' },
+      'GenAI/프롬프트': { title: '구조화 JSON 출력 검증기 + 환각(Hallucination) 자동 필터', stack: 'Gemini/LLM API / Schema Guard', check: '프롬프트 버전별 정확도 평가셋(Eval Set) 20건 포함' },
+      '비즈니스 기획': { title: '실제 사용자 문제 정의서(PRD) & 전환율·비용 절감 임팩트 리포트', stack: 'PRD / Funnel Analytics', check: '유저 페르소나·KPI 가설·실험 결과를 수치로 정리' },
+      '시스템 아키텍처': { title: '이중화·서킷브레이커 적용 장애 격리 아키텍처 리팩토링', stack: 'System Design / Rate Limit', check: '장애 주입 시나리오 및 폴백(Fallback) 동작 로그 첨부' }
+    };
+
+    function renderRecommendedPortfolios(topJobIdx, readiness, userScores, diffs) {
+      const grid = document.getElementById('portfolioRecGrid');
+      const meta = document.getElementById('portfolioMatchMeta');
+      if (!grid) return;
+
+      const top1 = JOBS[topJobIdx] || JOBS[2];
+      const bp = JOB_PORTFOLIO_BLUEPRINTS[topJobIdx] || JOB_PORTFOLIO_BLUEPRINTS[2];
+      const tierLevel = readiness.tier === 'TIER_1_TRAINEE' ? '입문/기초형'
+        : readiness.tier === 'TIER_2_JUNIOR' ? '주니어 실증형'
+        : readiness.tier === 'TIER_3_ASSOCIATE' ? '실무 투입형' : '시니어/심화형';
+
+      const sortedWeak = [...diffs].sort((a, b) => a.diff - b.diff);
+      const weak1 = sortedWeak[0];
+      const weak2 = sortedWeak[1];
+      const weakPatch = AXIS_PATCH_PROJECTS[weak1.name] || AXIS_PATCH_PROJECTS['SW 코딩'];
+      const weakSummary = weak2 ? `${weak1.name} · ${weak2.name}` : weak1.name;
+
+      if (meta) {
+        meta.textContent = `${top1.name} × ${tierLevel} × 약점(${weakSummary}) 맞춤 매칭`;
+      }
+
+      const cards = [
+        {
+          badge: `트랙 1 · ${top1.name} (${tierLevel})`,
+          badgeColor: '#06b6d4',
+          title: bp.coreTitle,
+          stacks: bp.coreStacks,
+          checks: bp.coreChecklist,
+          bookTitle: bp.bookTitle,
+          bookUrl: bp.bookUrl
+        },
+        {
+          badge: `트랙 2 · 약점 보완 (${weak1.name} ${weak1.diff >= 0 ? '+' : ''}${weak1.diff}점)`,
+          badgeColor: '#f59e0b',
+          title: weakPatch.title,
+          stacks: [weakPatch.stack, 'GitHub README', 'Unit Test'],
+          checks: [
+            weakPatch.check,
+            `${weakSummary} 역량 공백을 입증하는 실행 결과 스크린샷/로그 첨부`,
+            '이력서 문장 1줄과 GitHub 파일 라인 1:1 연결'
+          ],
+          bookTitle: '도서 · A.C.E.S 약점 축 실전 보완 가이드',
+          bookUrl: 'https://books.dmdg-live.com/'
+        }
+      ];
+
+      grid.innerHTML = cards.map((c) => `
+        <div style="background: #111827; border: 1px solid #1e293b; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;">
+          <div>
+            <span style="display: inline-block; background: rgba(15, 23, 42, 0.9); border: 1px solid ${c.badgeColor}; color: ${c.badgeColor}; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 9999px; margin-bottom: 8px;">${c.badge}</span>
+            <h4 style="color: #f8fafc; font-size: 15px; font-weight: 800; margin: 0 0 8px 0; line-height: 1.4;">${c.title}</h4>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;">
+              ${c.stacks.map((s) => `<span style="background: rgba(56, 189, 248, 0.14); color: #7dd3fc; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px;">${s}</span>`).join('')}
+            </div>
+            <div style="font-size: 12px; color: #cbd5e1; line-height: 1.65;">
+              <div style="color: #94a3b8; font-weight: 700; margin-bottom: 4px;">✅ GitHub 필수 구성 체크리스트</div>
+              ${c.checks.map((ck) => `<div>• ${ck}</div>`).join('')}
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid #1e293b;">
+            <a href="${c.bookUrl}" target="_blank" rel="noopener noreferrer" style="flex: 1; text-align: center; background: rgba(30, 41, 59, 0.9); border: 1px solid #334155; color: #cbd5e1; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 700;">📘 ${c.bookTitle} ↗</a>
+            <button type="button" onclick="goToRedPenWithAces()" style="background: rgba(240, 110, 40, 0.2); border: 1px solid rgba(240, 110, 40, 0.5); color: #fdba74; padding: 8px 12px; border-radius: 8px; font-size: 11.5px; font-weight: 800; cursor: pointer;">🔴 RedPen 검증</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function encodeAcesProfileToHash(profile) {
+      try {
+        const json = JSON.stringify(profile);
+        const bytes = new TextEncoder().encode(json);
+        let bin = '';
+        bytes.forEach((b) => { bin += String.fromCharCode(b); });
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function goToRedPenWithAces() {
+      if (__acesLastReportKind === 'sample' || !__acesLatestProfile) {
+        if (confirm('샘플 체험 결과는 실제 교차검증 리포트에 결합할 수 없습니다.\n\n[확인]을 누르면 RedPen 교차검증 콘솔만 단독으로 엽니다. (연동을 원하시면 [취소] 후 "내 실력으로 다시 진단하기"를 진행해 주세요.)')) {
+          window.location.href = 'https://audit.dmdg-live.com/';
+        }
+        return;
+      }
+      const encoded = encodeAcesProfileToHash(__acesLatestProfile);
+      const targetUrl = encoded
+        ? `https://audit.dmdg-live.com/#aces=${encoded}`
+        : 'https://audit.dmdg-live.com/';
+      window.location.href = targetUrl;
+    }
+
+    function executeFullAnalysis(userScores, reportKind = 'self') {
+      __acesLastReportKind = reportKind || 'self';
       const [math, coding, data, genai, biz, arch] = userScores;
 
       // 1. Update KPI Boxes
@@ -1839,6 +2035,46 @@
       // 7. Render Radar Chart
       renderRadar(userScores, top1.scores, top1.name);
 
+      // 7-1. Render 3중 매칭 포트폴리오 추천 & localStorage / RedPen 핸드오프 배너 갱신
+      renderRecommendedPortfolios(scores[0].jobIdx, readiness, userScores, diffs);
+      const sortedWeakAxes = [...diffs].sort((a, b) => a.diff - b.diff).slice(0, 2).map((d) => d.name);
+      const sortedStrongAxes = [...diffs].sort((a, b) => b.diff - a.diff).slice(0, 2).map((d) => d.name);
+      const handoffBadge = document.getElementById('redpenHandoffBadge');
+      const handoffTitle = document.getElementById('redpenHandoffTitle');
+      const handoffDesc = document.getElementById('redpenHandoffDesc');
+
+      if (__acesLastReportKind === 'sample') {
+        __acesLatestProfile = null;
+        if (handoffBadge) handoffBadge.textContent = '⚠️ 샘플 체험 모드 (자동 이관 제한)';
+        if (handoffTitle) handoffTitle.textContent = '샘플 점수는 실제 RedPen 통합 검증에 결합할 수 없습니다';
+        if (handoffDesc) handoffDesc.textContent = '상단 [내 실력으로 다시 진단하기]로 본인 진단을 완료하시면, A.C.E.S 점수가 RedPen 교차검증에 자동 연동됩니다.';
+      } else {
+        const verifiedCount = (window.DMDGScoreLock && typeof window.DMDGScoreLock.getVerifiedCount === 'function')
+          ? window.DMDGScoreLock.getVerifiedCount() : 0;
+        __acesLatestProfile = {
+          kind: __acesLastReportKind === 'official' ? 'official' : 'self',
+          verifiedExams: __acesLastReportKind === 'official' ? verifiedCount : 0,
+          scores: userScores.map((v) => Math.round(v)),
+          mean: Math.round(uMean * 10) / 10,
+          tier: readiness.tier,
+          tierTitle: readiness.tierTitle,
+          topJobName: top1.name,
+          weakAxes: sortedWeakAxes,
+          strongAxes: sortedStrongAxes,
+          updatedAt: new Date().toISOString()
+        };
+        try {
+          localStorage.setItem('dmdg_aces_latest_profile', JSON.stringify(__acesLatestProfile));
+        } catch (_) {}
+        if (handoffBadge) {
+          handoffBadge.textContent = __acesLastReportKind === 'official'
+            ? '🔒 7대 공인시험 검증 데이터 · STEP 2 자동 이관 준비 완료'
+            : '⚡ 자가진단 데이터 · STEP 2 자동 이관 준비 완료';
+        }
+        if (handoffTitle) handoffTitle.textContent = `${top1.name} 진단 결과를 그대로 들고 RedPen 3자 교차검증으로 이동하세요`;
+        if (handoffDesc) handoffDesc.textContent = '이력서·GitHub 코드와 지금 진단한 A.C.E.S 6축 점수를 결합해 최종 통합 합격 판정 리포트를 생성합니다. (이력서 원문 미저장 · 6축 요약만 전달)';
+      }
+
       // 8. Set Date & Switch Section
       document.getElementById('reportDate').innerText = new Date().toISOString().slice(0, 10);
       document.getElementById('quickAssessmentView').style.display = 'none';
@@ -1923,6 +2159,9 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+      if (window.DMDGAccount && typeof window.DMDGAccount.init === 'function') {
+        window.DMDGAccount.init('#dmdgAccountWidget', { theme: 'dark' });
+      }
       const btn = document.getElementById('btnDownloadReportPdf');
       if (btn && isPdfDownloadAllowed()) {
         btn.textContent = '📄 진단 결과 및 채용 JD 성적표 PDF 다운로드 (1-Click)';

@@ -28,8 +28,10 @@
 
   <!-- Firebase & Real-time Analytics SDK (Non-blocking defer) -->
   <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
   <script defer src="js/firebase-config.js"></script>
+  <script defer src="js/dmdg_account_ui.js"></script>
   <script defer src="js/analytics.js"></script>
   <style id="dmdg-theme7-columns">
     /* Theme 7 3열 서비스 허브 색상 차별화 (Jade Teal / Deep Indigo / Sunset Orange) */
@@ -44,6 +46,15 @@
       body.aurora-portal-body .services-3col-grid .col-live-apps .column-title { color: #5eead4; }
       body.aurora-portal-body .services-3col-grid .col-simulators .column-title { color: #a5b4fc; }
       body.aurora-portal-body .services-3col-grid .col-tech-books .column-title { color: #fdba74; }
+    }
+    .header-right-tools {
+      display: flex; align-items: center; gap: 10px; flex: 1 1 320px; justify-content: flex-end; flex-wrap: wrap;
+    }
+    .header-right-tools .portal-search-box { margin-left: 0; }
+    .dmdg-account-widget { display: inline-flex; align-items: center; flex-shrink: 0; }
+    @media (max-width: 640px) {
+      .header-right-tools { width: 100%; justify-content: space-between; gap: 8px; }
+      .header-right-tools .portal-search-box { flex: 1 1 180px; min-width: 0; }
     }
   </style>
 </head>
@@ -106,11 +117,14 @@
           </div>
         </a>
 
-        <!-- Real-time Live Search Input -->
-        <div class="portal-search-box">
-          <span class="search-icon" aria-hidden="true">🔍</span>
-          <input type="text" id="liveSearchInput" placeholder="서비스, 시뮬레이터, 도서 실시간 검색..." aria-label="서비스, 시뮬레이터, 도서 실시간 검색" autocomplete="off">
-          <button type="button" id="searchClearBtn" class="search-clear-btn" onclick="clearLiveSearch()" title="검색어 초기화 (ESC)" aria-label="검색어 초기화">✕</button>
+        <!-- Real-time Live Search Input + Account Settings -->
+        <div class="header-right-tools">
+          <div class="portal-search-box">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input type="text" id="liveSearchInput" placeholder="서비스, 시뮬레이터, 도서 실시간 검색..." aria-label="서비스, 시뮬레이터, 도서 실시간 검색" autocomplete="off">
+            <button type="button" id="searchClearBtn" class="search-clear-btn" onclick="clearLiveSearch()" title="검색어 초기화 (ESC)" aria-label="검색어 초기화">✕</button>
+          </div>
+          <div id="dmdgAccountWidget" class="dmdg-account-widget"></div>
         </div>
       </div>
 
@@ -770,9 +784,21 @@
         <h2 style="font-size: 1.5rem; font-weight: 900; margin: 0 0 0.5rem 0; color: #ffffff;">
           IT/AI 세부 직무 추천 &amp; 역량 진단
         </h2>
-        <p style="color: #94a3b8; font-size: 0.88rem; margin: 0; line-height: 1.5;">
+        <p style="color: #94a3b8; font-size: 0.88rem; margin: 0 0 0.9rem 0; line-height: 1.5;">
           구직자의 4대 역량 점수를 6대 축 레이더로 정량화하여 최적의 직무를 찾아드립니다.
         </p>
+        <!-- 2단계 추천 여정 바 -->
+        <div style="background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 12px; padding: 0.7rem 0.9rem; margin-bottom: 0.65rem; font-size: 0.8rem; font-weight: 800; color: #e2e8f0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.45rem;">
+          <span style="background: rgba(13, 122, 111, 0.28); border: 1px solid #14b8a6; color: #5eead4; padding: 0.22rem 0.6rem; border-radius: 9999px;">STEP 1 · A.C.E.S 6축 진단</span>
+          <span style="color: #94a3b8;">➔</span>
+          <span style="background: rgba(240, 110, 40, 0.25); border: 1px solid #f97316; color: #fdba74; padding: 0.22rem 0.6rem; border-radius: 9999px;">STEP 2 · RedPen 3자 교차검증</span>
+          <span style="color: #94a3b8;">=</span>
+          <span style="background: rgba(234, 179, 8, 0.2); border: 1px solid #facc15; color: #fde047; padding: 0.22rem 0.6rem; border-radius: 9999px;">🏆 최종 통합 합격 리포트</span>
+        </div>
+        <div style="font-size: 0.78rem; color: #94a3b8; margin-bottom: 0.5rem;">
+          ※ 각 단계는 단독 이용도 가능하며, STEP 1 완료 후 STEP 2를 실행하면 통합 합격 리포트가 자동 결합됩니다. (실제 진단은 Google 로그인 필수 · 1초 샘플은 비로그인 무료)
+        </div>
+        <div id="careerModalAcesStatus" style="display: none; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(52, 211, 153, 0.45); border-radius: 10px; padding: 0.55rem 0.85rem; margin-top: 0.55rem; font-size: 0.8rem; color: #6ee7b7; font-weight: 700; text-align: left;"></div>
       </div>
 
       <div
@@ -821,14 +847,14 @@
           style="flex: 2 1 190px; padding: 0.85rem; background: linear-gradient(135deg, #0D7A6F, #0f766e); color: #ffffff; text-decoration: none; border-radius: 10px; font-size: 0.92rem; font-weight: 900; text-align: center; display: inline-flex; justify-content: center; align-items: center; gap: 0.45rem; box-shadow: 0 4px 14px rgba(13, 122, 111, 0.4); transition: all 0.2s;"
           onmouseover="this.style.boxShadow='0 6px 20px rgba(13, 122, 111, 0.6)';"
           onmouseout="this.style.boxShadow='0 4px 14px rgba(13, 122, 111, 0.4)';">
-          <span>🚀 A.C.E.S 6축 역량 진단</span>
+          <span>🚀 STEP 1 · A.C.E.S 6축 진단</span>
           <span>➔</span>
         </a>
         <a id="careerModalAuditLink" href="https://audit.dmdg-live.com/"
           style="flex: 2 1 210px; padding: 0.85rem; background: linear-gradient(135deg, #F06E28, #ea580c); color: #ffffff; text-decoration: none; border-radius: 10px; font-size: 0.92rem; font-weight: 900; text-align: center; display: inline-flex; justify-content: center; align-items: center; gap: 0.45rem; box-shadow: 0 4px 14px rgba(240, 110, 40, 0.4); transition: all 0.2s;"
           onmouseover="this.style.boxShadow='0 6px 20px rgba(240, 110, 40, 0.6)';"
           onmouseout="this.style.boxShadow='0 4px 14px rgba(240, 110, 40, 0.4)';">
-          <span>🔴 RedPen 3자 교차검증 (이력서·GitHub·JD)</span>
+          <span>🔴 STEP 2 · RedPen 3자 교차검증</span>
           <span>➔</span>
         </a>
       </div>
@@ -1759,9 +1785,49 @@
     });
 
     // ── 3. Career & REA Course Modals ───────────────────────────────────────
+    function encodeAcesProfileToHash(profile) {
+      try {
+        const json = JSON.stringify(profile);
+        const bytes = new TextEncoder().encode(json);
+        let bin = '';
+        bytes.forEach((b) => { bin += String.fromCharCode(b); });
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      } catch (_) {
+        return '';
+      }
+    }
+
     function openCareerModal() {
       const modal = document.getElementById('career-recommender-modal-backdrop');
       if (!modal) return;
+
+      const statusEl = document.getElementById('careerModalAcesStatus');
+      const auditLink = document.getElementById('careerModalAuditLink');
+      const step1Link = document.getElementById('careerModalActionLink');
+      if (statusEl) statusEl.style.display = 'none';
+      if (auditLink) auditLink.href = 'https://audit.dmdg-live.com/';
+
+      try {
+        const raw = localStorage.getItem('dmdg_aces_latest_profile');
+        if (raw) {
+          const prof = JSON.parse(raw);
+          if (prof && Array.isArray(prof.scores) && prof.scores.length === 6 && (prof.kind === 'self' || prof.kind === 'official')) {
+            const kindBadge = prof.kind === 'official' ? '🔒 7대 공인시험' : '자가진단';
+            if (statusEl) {
+              statusEl.style.display = 'block';
+              statusEl.textContent = `✅ STEP 1 완료 이력 감지: ${prof.topJobName || '추천 직무'} · 6축 평균 ${prof.mean}점 (${kindBadge}) — 아래 STEP 2를 누르면 자동 결합됩니다!`;
+            }
+            const encoded = encodeAcesProfileToHash(prof);
+            if (encoded && auditLink) {
+              auditLink.href = `https://audit.dmdg-live.com/#aces=${encoded}`;
+            }
+            if (step1Link) {
+              step1Link.innerHTML = '<span>🔄 STEP 1 · A.C.E.S 다시 진단하기</span><span>➔</span>';
+            }
+          }
+        }
+      } catch (_) {}
+
       modal.classList.add('show');
       document.body.style.overflow = 'hidden';
     }
@@ -2448,6 +2514,13 @@
   </script>
   <script src="js/dmdg_security.js"></script>
   <script src="js/dmdg_paywall_notice.js"></script>
+  <script>
+    window.addEventListener('DOMContentLoaded', function () {
+      if (window.DMDGAccount && typeof window.DMDGAccount.init === 'function') {
+        window.DMDGAccount.init('#dmdgAccountWidget', { theme: 'dark' });
+      }
+    });
+  </script>
 </body>
 
 </html>

@@ -117,6 +117,12 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // 7-1. 일일 AI 교차검증 무료 사용량 (Cloud Functions Admin SDK 전용 쓰기, 본인 내역만 읽기)
+    match /daily_usage/{docId} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow write: if false;
+    }
+
     // 8. 기타 미정의 컬렉션 기본 거부
     match /{document=**} {
       allow read, write: if false;

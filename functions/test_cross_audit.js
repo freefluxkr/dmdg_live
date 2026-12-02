@@ -8,6 +8,8 @@ const {
   buildDynamicPersona,
   verifyEvidenceAgainstSnapshot,
   sanitizeInlineImage,
+  buildStrategicPositioning,
+  computeAcesCrossSynthesis,
   runCrossAudit,
 } = require("./cross_audit_engine");
 
@@ -115,6 +117,52 @@ async function main() {
   const okImg = sanitizeInlineImage("data:image/png;base64,iVBORw0KGgo=", "image/png");
   assert(okImg && okImg.mimeType === "image/png" && okImg.data === "iVBORw0KGgo=");
   console.log("[PASS] Test 7: 6-Axis Radar & JD image sanitization");
+
+  // 8. Unregistered Company Notice & Track Strategic Positioning
+  const customAudit = await runCrossAudit({
+    company: "테스트스타트업X",
+    department: "AI플랫폼팀",
+    position: "백엔드 엔지니어",
+    jd_text: "Python FastAPI Docker Redis 경험자 우대",
+    resume_text: "Python FastAPI 기반 API 서버를 구축하고 Docker 배포를 진행했습니다.",
+    github_repos: [],
+    career_track: "junior",
+    strictness_level: 3,
+  }, {});
+  assert.strictEqual(customAudit.dynamic_persona.preset_matched, false);
+  assert(customAudit.unregistered_company_notice && customAudit.unregistered_company_notice.includes("7대 프리셋 외 기업"));
+  assert(customAudit.strategic_positioning && customAudit.strategic_positioning.track === "junior");
+  console.log("[PASS] Test 8: Unregistered company notice & junior strategic positioning");
+
+  // 9. Experienced Strategic Positioning
+  const expPos = buildStrategicPositioning(
+    "experienced",
+    { overall_score: 62, consistency_score: 58, high_risk_count: 1 },
+    { stack_matches: [], company_red_flags: [] },
+    { official_name: "테스트기업", department: "플랫폼" },
+    { weakAxes: ["데이터/인프라"] }
+  );
+  assert.strictEqual(expPos.track, "experienced");
+  assert(expPos.action_bullets.some((b) => b.includes("데이터/인프라")));
+  console.log("[PASS] Test 9: Experienced track positioning & weak-axis action");
+
+  // 10. A.C.E.S x RedPen Cross Synthesis (Official vs Self + Gap Insights)
+  const highSkillLowEv = computeAcesCrossSynthesis(
+    { kind: "official", verifiedExams: 4, scores: [82, 85, 78, 80, 72, 76], topJobName: "GenAI 풀스택 개발자", tier: "TIER_3_ASSOCIATE", tierTitle: "실무 즉시 투입 안정권" },
+    { overall_score: 58, consistency_score: 55, verified_count: 0, high_risk_count: 0 },
+    { strictness: { cutoff: 70 } }
+  );
+  assert.strictEqual(highSkillLowEv.verification_badge, "🔒 7대 공인시험 결합");
+  assert(highSkillLowEv.gap_insights.some((g) => g.type === "high_skill_low_evidence"));
+
+  const lowSkillOverclaim = computeAcesCrossSynthesis(
+    { kind: "self", scores: [40, 45, 38, 42, 48, 44], topJobName: "GenAI 풀스택 개발자" },
+    { overall_score: 50, consistency_score: 50, verified_count: 0, high_risk_count: 2 },
+    { strictness: { cutoff: 70 } }
+  );
+  assert.strictEqual(lowSkillOverclaim.verification_badge, "비공인 자가진단 결합");
+  assert(lowSkillOverclaim.gap_insights.some((g) => g.type === "low_skill_overclaim"));
+  console.log("[PASS] Test 10: A.C.E.S x RedPen Cross Synthesis & Gap Insights");
 }
 
 main().catch((err) => {
