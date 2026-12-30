@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const zlib = require("zlib");
 const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https");
 const { runCrossAudit } = require("./cross_audit_engine");
 const { onDocumentCreated } = require("firebase-functions/v2/firestore");
@@ -466,7 +467,7 @@ exports.lookupExamResultsByEmail = onCall({
       try {
         const emailSnap = await db.collection(colName).where("email", "==", cleanEmail).limit(50).get();
         docs = docs.concat(emailSnap.docs);
-      } catch (_) {}
+      } catch (_) { }
     }
     if (normName) {
       try {
@@ -491,7 +492,7 @@ exports.lookupExamResultsByEmail = onCall({
       try {
         const emailSnap = await db.collection("dmdg_advanced_exam_submissions").where("email", "==", cleanEmail).limit(100).get();
         advDocs = advDocs.concat(emailSnap.docs);
-      } catch (_) {}
+      } catch (_) { }
     }
     if (normName) {
       try {
@@ -517,13 +518,13 @@ exports.lookupExamResultsByEmail = onCall({
       try {
         const emailSnap = await db.collection("exam_results").where("email", "==", cleanEmail).limit(100).get();
         unifiedDocs = unifiedDocs.concat(emailSnap.docs);
-      } catch (_) {}
+      } catch (_) { }
     }
     if (normName) {
       try {
         const nameSnap = await db.collection("exam_results").where("studentNameNormalized", "==", normName).limit(100).get();
         unifiedDocs = unifiedDocs.concat(nameSnap.docs);
-      } catch (_) {}
+      } catch (_) { }
     }
     for (const d of unifiedDocs) {
       const data = d.data();
@@ -571,17 +572,24 @@ exports.issueSecureReportUrl = onCall({
   timeoutSeconds: 30,
   memory: "256MiB"
 }, async (request) => {
-  if (Date.now() < BOOK_CUTOVER_MS) {
-    throw new HttpsError(
-      "failed-precondition",
-      "PDF 파일 다운로드는 2027년 1월 1일부터 가능합니다. 2026년 12월 31일까지는 웹 보안 뷰어에서 무료로 열람만 가능합니다."
-    );
-  }
   if (!request.auth || !request.auth.uid) {
     throw new HttpsError("unauthenticated", "보안 다운로드 링크 발급을 위해 로그인이 필요합니다.");
   }
 
   const uid = request.auth.uid;
+  const callerEmail = normalizeEmail(request.auth.token && request.auth.token.email);
+  const db = admin.firestore();
+  const userSnap = await db.collection("users").doc(uid).get();
+  const userData = userSnap.exists ? (userSnap.data() || {}) : {};
+  const isAdmin = Boolean((callerEmail && BOOK_ADMIN_EMAILS.has(callerEmail)) || userData.role === "admin");
+
+  if (Date.now() < BOOK_CUTOVER_MS && !isAdmin) {
+    throw new HttpsError(
+      "failed-precondition",
+      "PDF 파일 다운로드는 2027년 1월 1일부터 가능합니다. 2026년 12월 31일까지는 웹 보안 뷰어에서 무료로 열람만 가능합니다."
+    );
+  }
+
   const { storagePath, type, bookId } = request.data || {};
   if (!storagePath || typeof storagePath !== "string") {
     throw new HttpsError("invalid-argument", "storagePath가 누락되었습니다.");
@@ -592,10 +600,8 @@ exports.issueSecureReportUrl = onCall({
     throw new HttpsError("invalid-argument", "허용되지 않은 파일 경로입니다.");
   }
 
-  const db = admin.firestore();
-
   if (type === "report") {
-    if (!cleanPath.startsWith(`reports/${uid}/`)) {
+    if (!isAdmin && !cleanPath.startsWith(`reports/${uid}/`)) {
       throw new HttpsError("permission-denied", "본인의 A.C.E.S 성적표 리포트만 다운로드할 수 있습니다.");
     }
   } else if (type === "ebook") {
@@ -606,10 +612,9 @@ exports.issueSecureReportUrl = onCall({
       throw new HttpsError("permission-denied", "요청한 도서 경로와 bookId가 일치하지 않습니다.");
     }
 
-    let hasPurchased = false;
-    const userSnap = await db.collection("users").doc(uid).get();
-    if (userSnap.exists) {
-      const purchasedBooks = userSnap.data().purchasedBooks;
+    let hasPurchased = isAdmin || userData.premium === true;
+    if (!hasPurchased) {
+      const purchasedBooks = userData.purchasedBooks;
       if (Array.isArray(purchasedBooks) && purchasedBooks.includes(bookId)) {
         hasPurchased = true;
       }
@@ -637,10 +642,14 @@ exports.issueSecureReportUrl = onCall({
   const expiresMs = Date.now() + 15 * 60 * 1000;
   try {
     const file = admin.storage().bucket().file(cleanPath);
-    const [signedUrl] = await file.getSignedUrl({
+    const signOpts = {
       action: "read",
       expires: expiresMs
-    });
+    };
+    if (type === "ebook") {
+      signOpts.responseDisposition = `attachment; filename="dmdg_book_${bookId}.pdf"`;
+    }
+    const [signedUrl] = await file.getSignedUrl(signOpts);
     return {
       url: signedUrl,
       storagePath: cleanPath,
@@ -666,6 +675,8 @@ const ALLOWED_BOOK_IDS = new Set([
   "21781", "21777", "21755", "21754", "21753",
   "21841", "21793", "21748", "21747", "21746", "21733", "21701", "21695", "21683", "21665", "21658"
 ]);
+
+const FREE_OPEN_BOOK_IDS = ALLOWED_BOOK_IDS;
 
 const BOOK_ADMIN_EMAILS = new Set([
   "tuesvonita@gmail.com",
@@ -830,6 +841,167 @@ async function resolveBookEntitlement(authObj, bookId) {
   };
 }
 
+const CRC32_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let j = 0; j < 8; j++) {
+      c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    }
+    table[i] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32Buf(buf) {
+  let crc = 0xFFFFFFFF;
+  for (let i = 0; i < buf.length; i++) {
+    crc = CRC32_TABLE[(crc ^ buf[i]) & 0xFF] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+
+function buildZipBuffer(entries) {
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+
+  for (const entry of entries) {
+    const nameBuf = Buffer.from(entry.name, "utf8");
+    const rawBuf = Buffer.isBuffer(entry.data) ? entry.data : Buffer.from(String(entry.data || ""), "utf8");
+    const compBuf = zlib.deflateRawSync(rawBuf, { level: 6 });
+    const crc = crc32Buf(rawBuf);
+
+    const localHdr = Buffer.alloc(30);
+    localHdr.writeUInt32LE(0x04034B50, 0);
+    localHdr.writeUInt16LE(20, 4);
+    localHdr.writeUInt16LE(0x0800, 6);
+    localHdr.writeUInt16LE(8, 8);
+    localHdr.writeUInt16LE(0, 10);
+    localHdr.writeUInt16LE(0x5421, 12);
+    localHdr.writeUInt32LE(crc, 14);
+    localHdr.writeUInt32LE(compBuf.length, 18);
+    localHdr.writeUInt32LE(rawBuf.length, 22);
+    localHdr.writeUInt16LE(nameBuf.length, 26);
+    localHdr.writeUInt16LE(0, 28);
+
+    localParts.push(localHdr, nameBuf, compBuf);
+
+    const centralHdr = Buffer.alloc(46);
+    centralHdr.writeUInt32LE(0x02014B50, 0);
+    centralHdr.writeUInt16LE(20, 4);
+    centralHdr.writeUInt16LE(20, 6);
+    centralHdr.writeUInt16LE(0x0800, 8);
+    centralHdr.writeUInt16LE(8, 10);
+    centralHdr.writeUInt16LE(0, 12);
+    centralHdr.writeUInt16LE(0x5421, 14);
+    centralHdr.writeUInt32LE(crc, 16);
+    centralHdr.writeUInt32LE(compBuf.length, 20);
+    centralHdr.writeUInt32LE(rawBuf.length, 24);
+    centralHdr.writeUInt16LE(nameBuf.length, 28);
+    centralHdr.writeUInt16LE(0, 30);
+    centralHdr.writeUInt16LE(0, 32);
+    centralHdr.writeUInt16LE(0, 34);
+    centralHdr.writeUInt16LE(0, 36);
+    centralHdr.writeUInt32LE(0, 38);
+    centralHdr.writeUInt32LE(offset, 42);
+
+    centralParts.push(centralHdr, nameBuf);
+    offset += localHdr.length + nameBuf.length + compBuf.length;
+  }
+
+  const centralSize = centralParts.reduce((sum, b) => sum + b.length, 0);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054B50, 0);
+  eocd.writeUInt16LE(0, 4);
+  eocd.writeUInt16LE(0, 6);
+  eocd.writeUInt16LE(entries.length, 8);
+  eocd.writeUInt16LE(entries.length, 10);
+  eocd.writeUInt32LE(centralSize, 12);
+  eocd.writeUInt32LE(offset, 16);
+  eocd.writeUInt16LE(0, 20);
+
+  return Buffer.concat([...localParts, ...centralParts, eocd]);
+}
+
+const LANG_EXT_MAP = {
+  python: ".py", py: ".py",
+  javascript: ".js", js: ".js",
+  typescript: ".ts", ts: ".ts",
+  bash: ".sh", sh: ".sh", shell: ".sh", zsh: ".sh",
+  powershell: ".ps1", ps1: ".ps1",
+  sql: ".sql",
+  yaml: ".yaml", yml: ".yaml",
+  json: ".json",
+  html: ".html", htm: ".html",
+  css: ".css",
+  dockerfile: ".dockerfile", docker: ".dockerfile",
+  rust: ".rs", rs: ".rs",
+  go: ".go",
+  java: ".java",
+  c: ".c",
+  cpp: ".cpp", "c++": ".cpp",
+  toml: ".toml",
+  ini: ".ini",
+  xml: ".xml",
+  mermaid: ".mmd"
+};
+
+function extractBookSourceZipEntries(bookId, readerData) {
+  const title = (readerData && readerData.title) || `Book ${bookId}`;
+  const chapters = Array.isArray(readerData && readerData.chapters) ? readerData.chapters : [];
+  const entries = [];
+  const readmeLines = [
+    `# ${title} (Book ${bookId})`,
+    "",
+    "> DMDG Books 웹 리더 전용 전체 소스코드 아카이브",
+    "> 본 패키지는 내장 PDF 뷰어에서는 제공되지 않으며, 웹 리더 인증 회원에게만 제공됩니다.",
+    ""
+  ];
+
+  const fenceRe = /```([a-zA-Z0-9_+#.-]*)\r?\n([\s\S]*?)```/g;
+  let totalFiles = 0;
+
+  for (let i = 0; i < chapters.length; i++) {
+    const ch = chapters[i] || {};
+    const subj = String(ch.subject || `Chapter ${i + 1}`).trim();
+    const md = String(ch.content_md || "");
+    const chFolder = `ch${String(i).padStart(2, "0")}`;
+    let chCount = 0;
+    const chFiles = [];
+
+    let m;
+    fenceRe.lastIndex = 0;
+    while ((m = fenceRe.exec(md)) !== null) {
+      const lang = String(m[1] || "txt").toLowerCase().trim();
+      const code = String(m[2] || "").replace(/\r\n/g, "\n").trimEnd();
+      if (code.trim().length < 10) continue;
+
+      chCount += 1;
+      totalFiles += 1;
+      const ext = LANG_EXT_MAP[lang] || ".txt";
+      const filePath = `${chFolder}/code_${String(chCount).padStart(2, "0")}${ext}`;
+      entries.push({ name: filePath, data: Buffer.from(code + "\n", "utf8") });
+      chFiles.push(`  - \`${filePath}\` (${lang || "text"})`);
+    }
+
+    if (chFiles.length > 0) {
+      readmeLines.push(`## ${chFolder} — ${subj} (${chFiles.length}개)`);
+      readmeLines.push(...chFiles);
+      readmeLines.push("");
+    }
+  }
+
+  if (totalFiles === 0) {
+    readmeLines.push("이 도서에는 별도로 추출 가능한 코드 블록이 포함되어 있지 않습니다.");
+  } else {
+    readmeLines.splice(4, 0, `총 추출 코드 파일 수: **${totalFiles}개**`);
+  }
+
+  entries.unshift({ name: "README.md", data: Buffer.from(readmeLines.join("\n") + "\n", "utf8") });
+  return { entries, totalFiles };
+}
+
 // 9. books.dmdg-live.com 전용 내장 PDF 스트리밍 (~2026-12-31 무료 / 2027-01-01 이후 인증 전용)
 exports.streamBookPdf = onRequest({
   timeoutSeconds: 60,
@@ -843,6 +1015,7 @@ exports.streamBookPdf = onRequest({
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Authorization, X-DMDG-Viewer, X-DMDG-Pass-Token");
+    res.setHeader("Access-Control-Expose-Headers", "Content-Disposition");
     res.setHeader("Access-Control-Max-Age", "3600");
   }
 
@@ -880,7 +1053,150 @@ exports.streamBookPdf = onRequest({
     return;
   }
 
-  if (Date.now() >= BOOK_CUTOVER_MS) {
+  const isSourceZip = String((req.query && req.query.source) || "") === "1";
+  const isDownload = String((req.query && req.query.download) || "") === "1";
+
+  if (isSourceZip) {
+    let sourceAuthorized = false;
+    let isAuthenticated = false;
+
+    const passToken = String(req.headers["x-dmdg-pass-token"] || "").trim();
+    const verifiedPass = verifyBookPassToken(passToken);
+    if (verifiedPass) {
+      isAuthenticated = true;
+      sourceAuthorized = true;
+    }
+
+    if (!sourceAuthorized) {
+      const authHeader = String(req.headers.authorization || "");
+      const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i);
+      if (bearerMatch) {
+        let decoded;
+        try {
+          decoded = await admin.auth().verifyIdToken(bearerMatch[1].trim());
+          isAuthenticated = true;
+        } catch (_) {
+          res.status(401).json({
+            ok: false,
+            code: "UNAUTHENTICATED",
+            message: "인증 토큰이 만료되었거나 유효하지 않습니다. 다시 로그인해 주세요."
+          });
+          return;
+        }
+        const entitlement = await resolveBookEntitlement({ uid: decoded.uid, token: decoded }, bookId);
+        if (entitlement.hasFullAccess) {
+          sourceAuthorized = true;
+        }
+      }
+    }
+
+    if (!isAuthenticated) {
+      res.status(401).json({
+        ok: false,
+        code: "UNAUTHENTICATED",
+        message: "전체 소스코드 다운로드는 웹 리더 로그인 및 유료/VIP 인증 후 이용 가능합니다."
+      });
+      return;
+    }
+    if (!sourceAuthorized) {
+      res.status(403).json({
+        ok: false,
+        code: "SOURCE_FORBIDDEN",
+        message: "전체 소스코드 다운로드는 웹 리더 유료·구독·VIP 인증 회원 전용 기능입니다."
+      });
+      return;
+    }
+
+    try {
+      const jsonFile = admin.storage().bucket().file(`ebooks/${bookId}/reader.json`);
+      const [rawBuf] = await jsonFile.download();
+      const readerData = JSON.parse(rawBuf.toString("utf8"));
+      const { entries } = extractBookSourceZipEntries(bookId, readerData);
+      const zipBuffer = buildZipBuffer(entries);
+      res.setHeader("Content-Type", "application/zip");
+      res.setHeader("Content-Disposition", `attachment; filename="dmdg_book_${bookId}_source_code.zip"`);
+      res.setHeader("Cache-Control", "private, no-store");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("X-Robots-Tag", "noindex, nofollow");
+      res.status(200).send(zipBuffer);
+      return;
+    } catch (err) {
+      console.error(`streamBookPdf source zip error (bookId=${bookId}):`, err);
+      res.status(500).json({
+        ok: false,
+        code: "SOURCE_ZIP_FAILED",
+        message: "소스코드 ZIP 생성 중 오류가 발생했습니다."
+      });
+      return;
+    }
+  }
+
+  if (isDownload) {
+    const authHeader = String(req.headers.authorization || "");
+    const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i);
+    if (!bearerMatch) {
+      res.status(401).json({
+        ok: false,
+        code: "UNAUTHENTICATED",
+        message: "PDF 다운로드를 위해 Google 로그인이 필요합니다."
+      });
+      return;
+    }
+
+    let decoded;
+    try {
+      decoded = await admin.auth().verifyIdToken(bearerMatch[1].trim());
+    } catch (_) {
+      res.status(401).json({
+        ok: false,
+        code: "UNAUTHENTICATED",
+        message: "인증 토큰이 만료되었거나 유효하지 않습니다. 다시 로그인해 주세요."
+      });
+      return;
+    }
+
+    const uid = decoded.uid;
+    const email = normalizeEmail(decoded.email);
+    const db = admin.firestore();
+    const userSnap = await db.collection("users").doc(uid).get();
+    const userData = userSnap.exists ? (userSnap.data() || {}) : {};
+    const isAdmin = Boolean((email && BOOK_ADMIN_EMAILS.has(email)) || userData.role === "admin");
+
+    if (!isAdmin && Date.now() < BOOK_CUTOVER_MS) {
+      res.status(403).json({
+        ok: false,
+        code: "DOWNLOAD_BEFORE_CUTOVER",
+        message: "PDF 파일 다운로드는 2027년 1월 1일부터 가능합니다. 현재는 무료 열람만 지원합니다."
+      });
+      return;
+    }
+
+    let hasDownloadAccess =
+      isAdmin ||
+      userData.premium === true ||
+      (Array.isArray(userData.purchasedBooks) && userData.purchasedBooks.includes(bookId));
+
+    if (!hasDownloadAccess) {
+      const paySnap = await db.collection("payments")
+        .where("uid", "==", uid)
+        .where("bookId", "==", bookId)
+        .where("status", "==", "PAID")
+        .limit(1)
+        .get();
+      if (!paySnap.empty) {
+        hasDownloadAccess = true;
+      }
+    }
+
+    if (!hasDownloadAccess) {
+      res.status(403).json({
+        ok: false,
+        code: "DOWNLOAD_FORBIDDEN",
+        message: "결제 완료 내역이 확인되지 않아 PDF를 다운로드할 수 없습니다."
+      });
+      return;
+    }
+  } else if (Date.now() >= BOOK_CUTOVER_MS && !FREE_OPEN_BOOK_IDS.has(bookId)) {
     const passToken = String(req.headers["x-dmdg-pass-token"] || "").trim();
     const verifiedPass = verifyBookPassToken(passToken);
 
@@ -923,8 +1239,9 @@ exports.streamBookPdf = onRequest({
   try {
     const file = admin.storage().bucket().file(`ebooks/${bookId}/book.pdf`);
     const [pdfBuffer] = await file.download();
+    const disposition = isDownload ? "attachment" : "inline";
     res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", `inline; filename="dmdg_book_${bookId}.pdf"`);
+    res.setHeader("Content-Disposition", `${disposition}; filename="dmdg_book_${bookId}.pdf"`);
     res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Robots-Tag", "noindex, nofollow");
@@ -951,12 +1268,15 @@ exports.getBookReader = onCall({
 
   const nowMs = Date.now();
   const isPost2027 = nowMs >= BOOK_CUTOVER_MS;
+  const isFreePdfView = FREE_OPEN_BOOK_IDS.has(bookId);
   const daysUntilCutover = Math.max(0, Math.ceil((BOOK_CUTOVER_MS - nowMs) / 86400000));
   const policy = {
     serverNowIso: new Date(nowMs).toISOString(),
     cutoverIso: BOOK_CUTOVER_ISO,
     isPost2027,
-    activePhase: isPost2027 ? "web_member_2027" : "pdf_free_2026",
+    isFreePdfView,
+    isFreeOpenBook: false,
+    activePhase: isFreePdfView ? "pdf_free_web_paid" : (isPost2027 ? "web_member_2027" : "pdf_free_2026"),
     daysUntilCutover
   };
 
@@ -987,8 +1307,10 @@ exports.getBookReader = onCall({
   }
 
   const rawChapters = Array.isArray(readerData.chapters) ? readerData.chapters : [];
+  const firstNonPartIdx = rawChapters.findIndex((ch) => !ch.is_part);
+  const freeMaxIdx = firstNonPartIdx >= 0 ? Math.min(firstNonPartIdx, 3) : 1;
   const gatedChapters = rawChapters.map((ch, idx) => {
-    const unlocked = entitlement.hasFullAccess || idx < 2;
+    const unlocked = entitlement.hasFullAccess || idx <= freeMaxIdx;
     return {
       index: idx,
       id: ch.id,
@@ -1099,7 +1421,7 @@ async function checkVaultOrShowcaseAuth(req, docOrBookId) {
     if (entitlement.hasFullAccess) {
       return { authorized: true, tier: entitlement.tier, mode: "firebase_auth" };
     }
-  } catch (_) {}
+  } catch (_) { }
 
   return { authorized: false };
 }
@@ -1589,7 +1911,7 @@ exports.runCareerCrossAudit = onRequest({
           tx.set(usageRef, { count: cur - 1, updatedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
         }
       });
-    } catch (_) {}
+    } catch (_) { }
     console.error("runCareerCrossAudit error:", err.message || err);
     res.status(500).json({
       ok: false,

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,7 +9,8 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" />
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
 
@@ -40,7 +42,11 @@
       --text-muted: #94a3b8;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
     body {
       background-color: #0b1936;
@@ -58,7 +64,9 @@
     }
 
     @media print {
-      body { display: none !important; }
+      body {
+        display: none !important;
+      }
     }
 
     /* ── Policy Top Bar ───────────────────────────────────── */
@@ -73,6 +81,7 @@
       flex-wrap: wrap;
       font-size: 0.82rem;
     }
+
     .policy-pill {
       background: linear-gradient(135deg, #34d399, #059669);
       color: #06221b;
@@ -81,6 +90,7 @@
       border-radius: 9999px;
       font-size: 0.74rem;
     }
+
     .policy-pill.paid {
       background: linear-gradient(135deg, #f59e0b, #d97706);
       color: #0b1936;
@@ -97,6 +107,7 @@
       border-bottom: 1px solid var(--border-glass);
       padding: 0.75rem 1.25rem;
     }
+
     .header-inner {
       max-width: 1560px;
       margin: 0 auto;
@@ -106,6 +117,7 @@
       gap: 0.85rem;
       flex-wrap: wrap;
     }
+
     .header-left {
       display: flex;
       align-items: center;
@@ -113,6 +125,7 @@
       min-width: 0;
       flex: 1;
     }
+
     .nav-btn {
       display: inline-flex;
       align-items: center;
@@ -130,13 +143,16 @@
       transition: all 0.18s;
       font-family: inherit;
     }
+
     .nav-btn:hover {
       background: rgba(245, 158, 11, 0.2);
       border-color: var(--gold);
     }
+
     .book-header-meta {
       min-width: 0;
     }
+
     .book-header-title {
       font-size: 1rem;
       font-weight: 800;
@@ -146,6 +162,7 @@
       text-overflow: ellipsis;
       max-width: 620px;
     }
+
     .book-header-sub {
       font-size: 0.75rem;
       color: var(--text-muted);
@@ -157,6 +174,7 @@
       gap: 0.55rem;
       flex-wrap: wrap;
     }
+
     .mode-switch {
       display: inline-flex;
       background: rgba(2, 6, 23, 0.65);
@@ -165,6 +183,7 @@
       padding: 0.2rem;
       gap: 0.2rem;
     }
+
     .mode-btn {
       border: none;
       background: transparent;
@@ -177,14 +196,17 @@
       font-family: inherit;
       transition: all 0.18s;
     }
+
     .mode-btn.active-pdf {
       background: rgba(52, 211, 153, 0.24);
       color: #6ee7b7;
     }
+
     .mode-btn.active-web {
       background: rgba(245, 158, 11, 0.28);
       color: #fde68a;
     }
+
     .auth-btn {
       border: 1px solid rgba(56, 189, 248, 0.45);
       background: rgba(56, 189, 248, 0.16);
@@ -196,10 +218,95 @@
       cursor: pointer;
       font-family: inherit;
     }
+
     .auth-btn.logged-in {
       border-color: rgba(52, 211, 153, 0.5);
       background: rgba(16, 185, 129, 0.2);
       color: #6ee7b7;
+    }
+
+    .dl-btn {
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(217, 119, 6, 0.28));
+      color: #fde68a;
+      padding: 0.38rem 0.9rem;
+      border-radius: 9999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+      transition: all 0.18s;
+    }
+
+    .dl-btn:hover:not(:disabled) {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.36), rgba(217, 119, 6, 0.42));
+      border-color: #fbbf24;
+      color: #ffffff;
+    }
+
+    .dl-btn.unlocked {
+      border-color: rgba(52, 211, 153, 0.6);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.26), rgba(5, 150, 105, 0.32));
+      color: #a7f3d0;
+    }
+
+    .dl-btn.unlocked:hover:not(:disabled) {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.4), rgba(5, 150, 105, 0.48));
+      border-color: #34d399;
+      color: #ffffff;
+    }
+
+    .dl-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .dl-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 950;
+      background: rgba(2, 6, 23, 0.76);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+    }
+
+    .dl-modal-backdrop.open {
+      display: flex;
+    }
+
+    .dl-modal-card {
+      width: 100%;
+      max-width: 480px;
+      background: linear-gradient(155deg, rgba(15, 26, 52, 0.96), rgba(29, 34, 89, 0.94));
+      border: 1.5px solid rgba(251, 191, 36, 0.5);
+      border-radius: 20px;
+      padding: 1.6rem 1.75rem;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      color: #f8fafc;
+      position: relative;
+    }
+
+    .dl-modal-close {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      width: 32px;
+      height: 32px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .dl-modal-close:hover {
+      background: rgba(255, 255, 255, 0.18);
     }
 
     /* ── Main 2-Column Workspace ──────────────────────────── */
@@ -213,8 +320,11 @@
       gap: 1rem;
       flex: 1;
     }
+
     @media (max-width: 1024px) {
-      .workspace { grid-template-columns: 1fr; }
+      .workspace {
+        grid-template-columns: 1fr;
+      }
     }
 
     .glass-panel {
@@ -234,12 +344,14 @@
       position: sticky;
       top: 84px;
     }
+
     @media (max-width: 1024px) {
       .toc-sidebar {
         position: static;
         max-height: 300px;
       }
     }
+
     .toc-head {
       padding: 0.9rem 1rem;
       border-bottom: 1px solid var(--border-glass);
@@ -250,6 +362,7 @@
       font-weight: 800;
       color: #fde68a;
     }
+
     .toc-list {
       overflow-y: auto;
       padding: 0.65rem;
@@ -257,6 +370,7 @@
       flex-direction: column;
       gap: 0.32rem;
     }
+
     .toc-item {
       padding: 0.5rem 0.65rem;
       border-radius: 10px;
@@ -270,17 +384,20 @@
       border: 1px solid transparent;
       transition: all 0.15s;
     }
+
     .toc-item:hover {
       background: rgba(56, 189, 248, 0.12);
       border-color: rgba(56, 189, 248, 0.3);
       color: #ffffff;
     }
+
     .toc-item.is-part {
       margin-top: 0.35rem;
       font-weight: 800;
       color: #7dd3fc;
       background: rgba(56, 189, 248, 0.08);
     }
+
     .toc-item.active {
       background: rgba(245, 158, 11, 0.18);
       border-color: rgba(251, 191, 36, 0.5);
@@ -293,6 +410,7 @@
       min-height: 75vh;
       position: relative;
     }
+
     .viewer-toolbar {
       padding: 0.75rem 1.1rem;
       border-bottom: 1px solid var(--border-glass);
@@ -303,12 +421,14 @@
       gap: 0.65rem;
       background: rgba(2, 6, 23, 0.35);
     }
+
     .toolbar-group {
       display: flex;
       align-items: center;
       gap: 0.45rem;
       flex-wrap: wrap;
     }
+
     .ctrl-btn {
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid rgba(255, 255, 255, 0.18);
@@ -321,14 +441,17 @@
       font-family: inherit;
       transition: all 0.16s;
     }
+
     .ctrl-btn:hover:not(:disabled) {
       background: rgba(56, 189, 248, 0.22);
       border-color: var(--cyan);
     }
+
     .ctrl-btn:disabled {
       opacity: 0.38;
       cursor: not-allowed;
     }
+
     .page-jump-input {
       width: 60px;
       background: rgba(2, 6, 23, 0.72);
@@ -355,6 +478,7 @@
       user-select: none;
       -webkit-user-select: none;
     }
+
     .pdf-canvas-wrap {
       position: relative;
       display: inline-block;
@@ -363,6 +487,7 @@
       overflow: hidden;
       background: #ffffff;
     }
+
     #pdfCanvas {
       display: block;
       max-width: 100%;
@@ -371,6 +496,7 @@
       user-select: none;
       -webkit-user-select: none;
     }
+
     .watermark-layer {
       position: absolute;
       inset: 0;
@@ -385,14 +511,17 @@
       opacity: 0.14;
       z-index: 5;
     }
+
     .watermark-text {
       transform: rotate(-24deg);
       font-size: 1.05rem;
       font-weight: 800;
       color: #0f172a;
+      text-shadow: 0 0 2px rgba(255, 255, 255, 0.65);
       white-space: nowrap;
       letter-spacing: 0.06em;
     }
+
     .web-watermark-layer {
       position: fixed;
       inset: 0;
@@ -416,14 +545,19 @@
       flex: 1;
       overflow-y: auto;
     }
+
     @media (max-width: 768px) {
-      .web-stage { padding: 1.15rem 1rem 2rem; }
+      .web-stage {
+        padding: 1.15rem 1rem 2rem;
+      }
     }
+
     .chapter-header-box {
       border-bottom: 1px solid rgba(255, 255, 255, 0.14);
       padding-bottom: 1rem;
       margin-bottom: 1.4rem;
     }
+
     .chapter-badge {
       display: inline-block;
       padding: 0.24rem 0.72rem;
@@ -435,6 +569,7 @@
       color: #bae6fd;
       margin-bottom: 0.5rem;
     }
+
     .chapter-title {
       font-size: 1.5rem;
       font-weight: 900;
@@ -448,22 +583,43 @@
       line-height: 1.78;
       max-width: 920px;
     }
-    .md-body h1, .md-body h2, .md-body h3, .md-body h4 {
+
+    .md-body h1,
+    .md-body h2,
+    .md-body h3,
+    .md-body h4 {
       color: #ffffff;
       margin: 1.5rem 0 0.75rem;
       font-weight: 800;
       line-height: 1.35;
     }
+
     .md-body h2 {
       font-size: 1.28rem;
       color: #fde68a;
       border-bottom: 1px solid rgba(255, 255, 255, 0.12);
       padding-bottom: 0.38rem;
     }
-    .md-body h3 { font-size: 1.1rem; color: #7dd3fc; }
-    .md-body p { margin: 0.72rem 0; }
-    .md-body ul, .md-body ol { padding-left: 1.4rem; margin: 0.7rem 0; }
-    .md-body li { margin-bottom: 0.35rem; }
+
+    .md-body h3 {
+      font-size: 1.1rem;
+      color: #7dd3fc;
+    }
+
+    .md-body p {
+      margin: 0.72rem 0;
+    }
+
+    .md-body ul,
+    .md-body ol {
+      padding-left: 1.4rem;
+      margin: 0.7rem 0;
+    }
+
+    .md-body li {
+      margin-bottom: 0.35rem;
+    }
+
     .md-body blockquote {
       margin: 1rem 0;
       padding: 0.85rem 1.1rem;
@@ -472,6 +628,7 @@
       border-radius: 8px;
       color: #e0f2fe;
     }
+
     .md-body pre {
       position: relative;
       background: #070b14;
@@ -484,6 +641,7 @@
       font-size: 0.84rem;
       line-height: 1.55;
     }
+
     .md-body code {
       font-family: 'JetBrains Mono', monospace;
       background: rgba(15, 23, 42, 0.8);
@@ -492,11 +650,13 @@
       border-radius: 5px;
       font-size: 0.86em;
     }
+
     .md-body pre code {
       background: transparent;
       color: inherit;
       padding: 0;
     }
+
     .copy-code-btn {
       position: absolute;
       top: 0.55rem;
@@ -510,7 +670,11 @@
       font-weight: 700;
       cursor: pointer;
     }
-    .copy-code-btn:hover { background: rgba(56, 189, 248, 0.28); }
+
+    .copy-code-btn:hover {
+      background: rgba(56, 189, 248, 0.28);
+    }
+
     .md-body table {
       width: 100%;
       border-collapse: collapse;
@@ -519,15 +683,19 @@
       display: block;
       overflow-x: auto;
     }
-    .md-body th, .md-body td {
+
+    .md-body th,
+    .md-body td {
       border: 1px solid rgba(255, 255, 255, 0.18);
       padding: 0.55rem 0.75rem;
       text-align: left;
     }
+
     .md-body th {
       background: rgba(56, 189, 248, 0.14);
       color: #bae6fd;
     }
+
     .md-body img {
       max-width: 100%;
       height: auto;
@@ -535,7 +703,10 @@
       margin: 1rem auto;
       display: block;
     }
-    .md-body a { color: #38bdf8; }
+
+    .md-body a {
+      color: #38bdf8;
+    }
 
     /* ── Locked Gate Card (Phase 2) ───────────────────────── */
     .lock-gate-card {
@@ -547,23 +718,27 @@
       border: 1.5px solid rgba(251, 191, 36, 0.45);
       box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);
     }
+
     .lock-gate-title {
       font-size: 1.25rem;
       font-weight: 900;
       color: #fde68a;
       margin-bottom: 0.6rem;
     }
+
     .lock-gate-desc {
       font-size: 0.9rem;
       color: var(--text-sub);
       line-height: 1.65;
       margin-bottom: 1.25rem;
     }
+
     .gate-actions {
       display: flex;
       flex-direction: column;
       gap: 0.85rem;
     }
+
     .btn-primary {
       background: linear-gradient(135deg, #f59e0b, #d97706);
       color: #0b1936;
@@ -580,6 +755,7 @@
       justify-content: center;
       gap: 0.45rem;
     }
+
     .btn-cyan {
       background: rgba(56, 189, 248, 0.18);
       border: 1px solid rgba(56, 189, 248, 0.48);
@@ -596,11 +772,13 @@
       justify-content: center;
       gap: 0.4rem;
     }
+
     .code-row {
       display: flex;
       gap: 0.5rem;
       flex-wrap: wrap;
     }
+
     .code-input {
       flex: 1;
       min-width: 190px;
@@ -629,6 +807,7 @@
       text-align: center;
       color: var(--text-sub);
     }
+
     .toast {
       position: fixed;
       bottom: 1.5rem;
@@ -646,6 +825,7 @@
     }
   </style>
 </head>
+
 <body oncontextmenu="return false;" ondragstart="return false;">
 
   <div class="policy-bar" id="policyBar">
@@ -665,10 +845,15 @@
 
       <div class="header-right">
         <div class="mode-switch" id="modeSwitch">
-          <button type="button" class="mode-btn" id="btnModePdf" onclick="switchMode('pdf')">📄 내장 PDF 뷰어 (~2026.12.31)</button>
+          <button type="button" class="mode-btn" id="btnModePdf" onclick="switchMode('pdf')">📄 내장 PDF 뷰어
+            (~2026.12.31)</button>
           <button type="button" class="mode-btn" id="btnModeWeb" onclick="switchMode('web')">🔐 2027 웹 리더 미리보기</button>
         </div>
-        <button type="button" class="auth-btn" id="authActionBtn" onclick="handleAuthButton()">🔑 Google 로그인</button>
+        <button type="button" class="dl-btn" id="btnPdfDownload" onclick="handlePdfDownloadClick()">📥 PDF 다운로드 (유료
+          소장)</button>
+        <button type="button" class="auth-btn" id="authActionBtn"
+          title="회원/관리자 로그인 (유료 PDF 다운로드 및 VIP 인증용 · 일반 열람은 로그인 불필요)" onclick="handleAuthButton()">🔑 Google
+          로그인</button>
         <button type="button" class="nav-btn" id="btnLogout" style="display:none;" onclick="signOutUser()">로그아웃</button>
       </div>
     </div>
@@ -691,13 +876,16 @@
         <div class="viewer-toolbar">
           <div class="toolbar-group">
             <button type="button" class="ctrl-btn" id="btnPdfPrev" onclick="changePdfPage(-1)">◀ 이전</button>
-            <input type="number" id="pdfPageInput" class="page-jump-input" min="1" value="1" onchange="jumpPdfPageInput()" />
-            <span id="pdfPageTotal" style="font-size:0.82rem; color:#cbd5e1; font-family:'JetBrains Mono',monospace;">/ -</span>
+            <input type="number" id="pdfPageInput" class="page-jump-input" min="1" value="1"
+              onchange="jumpPdfPageInput()" />
+            <span id="pdfPageTotal" style="font-size:0.82rem; color:#cbd5e1; font-family:'JetBrains Mono',monospace;">/
+              -</span>
             <button type="button" class="ctrl-btn" id="btnPdfNext" onclick="changePdfPage(1)">다음 ▶</button>
           </div>
           <div class="toolbar-group">
             <button type="button" class="ctrl-btn" onclick="changePdfZoom(-0.15)">🔍 -</button>
-            <span id="pdfZoomLabel" style="font-size:0.8rem; color:#cbd5e1; font-family:'JetBrains Mono',monospace;">120%</span>
+            <span id="pdfZoomLabel"
+              style="font-size:0.8rem; color:#cbd5e1; font-family:'JetBrains Mono',monospace;">120%</span>
             <button type="button" class="ctrl-btn" onclick="changePdfZoom(0.15)">🔍 +</button>
             <button type="button" class="ctrl-btn" onclick="fitPdfWidth()">너비 맞춤</button>
           </div>
@@ -715,13 +903,18 @@
       <div id="webViewerContainer" style="display:none; flex:1; flex-direction:column;">
         <div class="viewer-toolbar">
           <div class="toolbar-group">
-            <span id="webTierBadge" style="font-size:0.78rem; font-weight:800; color:#fde68a; background:rgba(245,158,11,0.16); border:1px solid rgba(251,191,36,0.35); padding:0.25rem 0.7rem; border-radius:9999px;">확인 중...</span>
+            <span id="webTierBadge"
+              style="font-size:0.78rem; font-weight:800; color:#fde68a; background:rgba(245,158,11,0.16); border:1px solid rgba(251,191,36,0.35); padding:0.25rem 0.7rem; border-radius:9999px;">확인
+              중...</span>
             <span id="webUserEmail" style="font-size:0.78rem; color:#94a3b8;"></span>
           </div>
           <div class="toolbar-group">
-            <input type="text" id="topCodeInput" class="code-input" style="min-width:150px; padding:0.3rem 0.65rem; font-size:0.78rem;" placeholder="VIP / 수강생 초대코드" />
+            <input type="text" id="topCodeInput" class="code-input"
+              style="min-width:150px; padding:0.3rem 0.65rem; font-size:0.78rem;" placeholder="VIP / 수강생 초대코드" />
             <button type="button" class="ctrl-btn" onclick="redeemCode('topCodeInput')">코드 적용</button>
-            <button type="button" class="ctrl-btn" id="btnClearPass" style="display:none;" onclick="clearPassToken()">인증 해제</button>
+            <button type="button" class="ctrl-btn" id="btnClearPass" style="display:none;" onclick="clearPassToken()">인증
+              해제</button>
+            <button type="button" class="dl-btn" id="btnSourceDownload" onclick="handleSourceDownloadClick()">🔒 전체 소스코드 (.zip · 유료)</button>
           </div>
         </div>
         <div class="web-stage" id="webStage">
@@ -732,6 +925,16 @@
   </main>
 
   <div class="web-watermark-layer" id="webWatermarkLayer"></div>
+  <div class="dl-modal-backdrop" id="pdfDownloadModal" onclick="if(event.target===this) closePdfDownloadModal()">
+    <div class="dl-modal-card" role="dialog" aria-modal="true" aria-labelledby="dlModalTitle">
+      <button type="button" class="dl-modal-close" aria-label="닫기" onclick="closePdfDownloadModal()">×</button>
+      <div id="dlModalTitle" style="font-size:1.15rem; font-weight:900; color:#fde68a; margin-bottom:0.45rem;">📥 PDF 파일
+        다운로드 안내</div>
+      <div id="dlModalBookMeta" style="font-size:0.8rem; color:#7dd3fc; margin-bottom:0.9rem;"></div>
+      <div id="dlModalDesc" style="font-size:0.88rem; line-height:1.65; color:#e2e8f0; margin-bottom:1.15rem;"></div>
+      <div id="dlModalActions" style="display:flex; flex-direction:column; gap:0.6rem;"></div>
+    </div>
+  </div>
   <div class="toast" id="toast"></div>
 
   <script>
@@ -776,6 +979,7 @@
       pdfAutoFit: true,
       pdfLoadedForUserKey: null,
       pdfRenderTask: null,
+      pdfChapterPageMap: null,
       currentUser: null,
       passToken: localStorage.getItem('dmdg_book_pass_token') || ''
     };
@@ -803,6 +1007,15 @@
       return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
+    const ADMIN_VIEWER_EMAILS = new Set(['tuesvonita@gmail.com', 'dmdg.official@gmail.com']);
+
+    function isAdminViewer() {
+      if (!state.currentUser) return false;
+      if (state.entitlement?.tier === 'admin') return true;
+      const email = String(state.currentUser?.email || '').trim().toLowerCase();
+      return Boolean(email && ADMIN_VIEWER_EMAILS.has(email));
+    }
+
     function updateAuthUI() {
       const btn = document.getElementById('authActionBtn');
       const logoutBtn = document.getElementById('btnLogout');
@@ -815,7 +1028,209 @@
         btn.textContent = '🔑 Google 로그인';
         logoutBtn.style.display = 'none';
       }
+      if (window.DMDG_BOOKS_SHIELD) {
+        window.DMDG_BOOKS_SHIELD.setIdentity(state.currentUser?.email || '', isAdminViewer());
+      }
+      updateDownloadButtonUI();
     }
+
+    function hasPdfDownloadAccess() {
+      if (isAdminViewer()) return true;
+      const tier = state.entitlement?.tier || '';
+      return tier === 'single' || tier === 'pro' || tier === 'admin';
+    }
+
+    function updateDownloadButtonUI() {
+      const btn = document.getElementById('btnPdfDownload');
+      if (btn) {
+        if (hasPdfDownloadAccess()) {
+          btn.className = 'dl-btn unlocked';
+          btn.textContent = '📥 PDF 다운로드';
+          btn.title = '소장/구독/관리자 권한으로 PDF 파일 다운로드';
+        } else {
+          btn.className = 'dl-btn';
+          btn.textContent = '📥 PDF 다운로드 (유료 소장)';
+          btn.title = 'PDF 파일 다운로드는 유료 소장(단건 결제 · Pro 구독) 회원 전용입니다';
+        }
+      }
+      const srcBtn = document.getElementById('btnSourceDownload');
+      if (srcBtn) {
+        if (state.entitlement?.hasFullAccess || isAdminViewer()) {
+          srcBtn.className = 'dl-btn unlocked';
+          srcBtn.textContent = '📦 전체 소스코드 다운로드 (.zip)';
+          srcBtn.title = '웹 리더 전용 전 챕터 소스코드 ZIP 다운로드';
+        } else {
+          srcBtn.className = 'dl-btn';
+          srcBtn.textContent = '🔒 전체 소스코드 (.zip · 유료)';
+          srcBtn.title = '전체 소스코드 다운로드는 웹 리더 유료·구독·VIP 회원 전용입니다 (내장 PDF 뷰어 미제공)';
+        }
+      }
+    }
+
+    async function handleSourceDownloadClick() {
+      if (state.mode !== 'web') {
+        showToast('전체 소스코드 다운로드는 웹 리더에서만 제공됩니다.');
+        return;
+      }
+      if (!BOOK_ID) {
+        showToast('도서 ID가 확인되지 않았습니다.');
+        return;
+      }
+      if (!state.entitlement?.hasFullAccess && !isAdminViewer()) {
+        openPdfDownloadModal(
+          '<strong>전체 소스코드(.zip) 다운로드</strong>는 <strong>웹 리더 유료·구독·VIP 인증 회원</strong> 전용 기능입니다.<br/>(내장 PDF 뷰어에서는 제공되지 않습니다.)',
+          !state.currentUser
+        );
+        return;
+      }
+
+      const btn = document.getElementById('btnSourceDownload');
+      const prevText = btn ? btn.textContent : '📦 전체 소스코드 다운로드 (.zip)';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ ZIP 생성 중...';
+      }
+      try {
+        const headers = { 'X-DMDG-Viewer': 'books-pdfjs' };
+        if (state.passToken) {
+          headers['X-DMDG-Pass-Token'] = state.passToken;
+        }
+        if (state.currentUser) {
+          const idToken = await state.currentUser.getIdToken();
+          headers['Authorization'] = `Bearer ${idToken}`;
+        }
+        const res = await fetch(`${STREAM_PDF_ENDPOINT}?bookId=${encodeURIComponent(BOOK_ID)}&source=1`, {
+          method: 'GET',
+          headers
+        });
+        if (!res.ok) {
+          let errMsg = `소스코드 ZIP 다운로드 실패 (HTTP ${res.status})`;
+          try {
+            const errJson = await res.json();
+            if (errJson && errJson.message) errMsg = errJson.message;
+          } catch (_) {}
+          throw new Error(errMsg);
+        }
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = `dmdg_book_${BOOK_ID}_source_code.zip`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+        showToast('📦 전체 소스코드(.zip) 다운로드를 완료했습니다.');
+      } catch (err) {
+        console.error('Source ZIP download error:', err);
+        openPdfDownloadModal(
+          escHtml(err?.message || '소스코드 ZIP 파일을 다운로드하지 못했습니다.'),
+          !state.currentUser
+        );
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = prevText;
+        }
+      }
+    }
+
+    function openPdfDownloadModal(messageHtml, showLoginBtn) {
+      const modal = document.getElementById('pdfDownloadModal');
+      const meta = document.getElementById('dlModalBookMeta');
+      const desc = document.getElementById('dlModalDesc');
+      const actions = document.getElementById('dlModalActions');
+      if (!modal || !desc || !actions) return;
+
+      const title = state.book?.title || `Book ${BOOK_ID}`;
+      if (meta) meta.textContent = `Book ${BOOK_ID} · ${title}`;
+      desc.innerHTML = messageHtml;
+
+      const btns = [];
+      if (showLoginBtn) {
+        btns.push(`<button type="button" class="btn-primary" onclick="closePdfDownloadModal(); signInWithGoogle();">🔑 Google 로그인 후 소장 권한 확인</button>`);
+      }
+      btns.push(`<div style="font-size:0.8rem; line-height:1.6; color:#cbd5e1; background:rgba(15,23,42,0.55); border:1px solid rgba(56,189,248,0.28); border-radius:12px; padding:0.75rem 0.9rem;">• <strong>내장 PDF 뷰어</strong>: 전 39권 상시 무료 열람 (워터마크 표시 · 소스코드 다운로드 미제공)<br/>• <strong>웹 리더</strong>: 워터마크 없음 · 첫 페이지/챕터 1 무료 · 유료/VIP 회원 전 챕터 열람 &amp; <strong>전체 소스코드(.zip) 다운로드 제공</strong><br/>• <strong>PDF 파일 다운로드</strong>: 유료 소장(단건 결제 · Pro 구독 · 관리자) 회원 전용</div>`);
+      btns.push(`<button type="button" class="nav-btn" style="justify-content:center;" onclick="closePdfDownloadModal()">닫기 (계속 무료 열람하기)</button>`);
+      actions.innerHTML = btns.join('');
+      modal.classList.add('open');
+    }
+
+    function closePdfDownloadModal() {
+      const modal = document.getElementById('pdfDownloadModal');
+      if (modal) modal.classList.remove('open');
+    }
+
+    async function handlePdfDownloadClick() {
+      if (!BOOK_ID) {
+        showToast('도서 ID가 확인되지 않았습니다.');
+        return;
+      }
+      if (!state.currentUser) {
+        openPdfDownloadModal(
+          '웹 뷰어와 웹 리더 열람은 <strong>상시 무료</strong>이지만, 로컬 저장용 <strong>PDF 파일 다운로드</strong>는 유료 소장(단건 결제 · Pro 구독) 회원 전용 기능입니다.',
+          true
+        );
+        return;
+      }
+      if (!hasPdfDownloadAccess()) {
+        openPdfDownloadModal(
+          `현재 로그인 계정: <strong>${escHtml(state.currentUser.email || '회원')}</strong><br/>현재 계정에 이 도서의 PDF 소장/구독 결제 내역이 확인되지 않았습니다.`,
+          false
+        );
+        return;
+      }
+
+      const btn = document.getElementById('btnPdfDownload');
+      const prevText = btn ? btn.textContent : '📥 PDF 다운로드';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ PDF 준비 중...';
+      }
+      try {
+        const idToken = await state.currentUser.getIdToken();
+        const res = await fetch(`${STREAM_PDF_ENDPOINT}?bookId=${encodeURIComponent(BOOK_ID)}&download=1`, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${idToken}`,
+            'X-DMDG-Viewer': 'books-pdfjs'
+          }
+        });
+        if (!res.ok) {
+          let errMsg = `PDF 다운로드 실패 (HTTP ${res.status})`;
+          try {
+            const errJson = await res.json();
+            if (errJson && errJson.message) errMsg = errJson.message;
+          } catch (_) { }
+          throw new Error(errMsg);
+        }
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = `dmdg_book_${BOOK_ID}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+        showToast('📥 PDF 파일 다운로드를 완료했습니다.');
+      } catch (err) {
+        console.error('PDF download error:', err);
+        openPdfDownloadModal(
+          escHtml(err?.message || 'PDF 파일을 다운로드하지 못했습니다.'),
+          false
+        );
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = prevText;
+        }
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closePdfDownloadModal();
+    });
 
     async function signInWithGoogle() {
       try {
@@ -844,6 +1259,8 @@
 
     async function signOutUser() {
       await auth.signOut();
+      state.entitlement = null;
+      state.pdfLoadedForUserKey = null;
       showToast('로그아웃되었습니다.');
     }
 
@@ -871,9 +1288,13 @@
 
         renderPolicyBanner();
         renderToc();
+        updateDownloadButtonUI();
 
         const isPost2027 = Boolean(state.policy && state.policy.isPost2027);
-        if (isPost2027) {
+        const isFreePdfView = Boolean(state.policy && (state.policy.isFreePdfView || state.policy.isFreeOpenBook));
+        if (isFreePdfView) {
+          state.mode = (REQUESTED_MODE === 'web') ? 'web' : 'pdf';
+        } else if (isPost2027) {
           state.mode = (REQUESTED_MODE === 'pdf' && state.entitlement.hasFullAccess) ? 'pdf' : 'web';
         } else {
           state.mode = (REQUESTED_MODE === 'web') ? 'web' : 'pdf';
@@ -896,7 +1317,14 @@
       const btnWeb = document.getElementById('btnModeWeb');
 
       if (!state.policy) return;
-      if (state.policy.isPost2027) {
+      if (state.policy.isFreePdfView || state.policy.isFreeOpenBook) {
+        pill.className = 'policy-pill';
+        pill.textContent = '🎁 내장 PDF 무료 열람 · 웹 리더 유료화';
+        text.textContent = '내장 PDF 뷰어(워터마크 · 소스코드 미제공)는 무료 열람, 웹 리더(노워터마크 · 전체 소스코드 ZIP 제공)는 첫 페이지·챕터 1 무료(이후 유료/인증 전용)입니다.';
+        btnPdf.textContent = '📄 내장 PDF 뷰어 (무료 열람)';
+        btnWeb.textContent = state.entitlement?.hasFullAccess ? '📖 웹 리더 (전 챕터 열람)' : '🔐 웹 리더 (챕터 1까지 무료)';
+        btnPdf.style.display = 'inline-flex';
+      } else if (state.policy.isPost2027) {
         pill.className = 'policy-pill paid';
         pill.textContent = '🔐 2027 회원/인증 전용 운영 중';
         text.textContent = '2027-01-01부터 회원/인증 전용 웹 리더로 전환되었습니다. (앞 2개 섹션 무료 미리보기)';
@@ -911,15 +1339,77 @@
       }
     }
 
+    function normalizeTocMatchText(s) {
+      return String(s || '').replace(/\s+/g, '').toLowerCase();
+    }
+
+    async function buildPdfChapterPageMap() {
+      if (state.pdfChapterPageMap) return state.pdfChapterPageMap;
+      if (!state.pdfDoc) return {};
+      const chapters = state.book?.chapters || [];
+      const map = {};
+      const numPages = state.pdfDoc.numPages;
+
+      const pageHeads = [];
+      for (let p = 2; p <= numPages; p++) {
+        try {
+          const page = await state.pdfDoc.getPage(p);
+          const tc = await page.getTextContent();
+          const joined = tc.items.map(it => it.str || '').join(' ');
+          const norm = normalizeTocMatchText(joined);
+          // 전체 목차 페이지 제외
+          if (p <= 4 && (norm.includes('전체목차') || norm.includes('tableofcontents'))) {
+            continue;
+          }
+          pageHeads.push({ p, norm: norm.slice(0, 420) });
+        } catch (_) {}
+      }
+
+      let cursor = 0;
+      for (let idx = 0; idx < chapters.length; idx++) {
+        const key = normalizeTocMatchText(chapters[idx].subject).slice(0, 18);
+        if (!key) continue;
+        let foundIdx = -1;
+        for (let k = cursor; k < pageHeads.length; k++) {
+          if (pageHeads[k].norm.includes(key)) {
+            foundIdx = k;
+            break;
+          }
+        }
+        if (foundIdx === -1) {
+          for (let k = 0; k < cursor; k++) {
+            if (pageHeads[k].norm.includes(key)) {
+              foundIdx = k;
+              break;
+            }
+          }
+        }
+        if (foundIdx !== -1) {
+          map[idx] = pageHeads[foundIdx].p;
+          if (foundIdx >= cursor) cursor = foundIdx;
+        }
+      }
+
+      state.pdfChapterPageMap = map;
+      return map;
+    }
+
     function renderToc() {
       const list = document.getElementById('tocList');
       const chapters = state.book?.chapters || [];
+      const isPdfMode = state.mode === 'pdf';
       document.getElementById('tocCountBadge').textContent = `${chapters.length}개`;
 
-      list.innerHTML = chapters.map((ch, idx) => {
+      const coverItem = isPdfMode
+        ? `<div class="toc-item is-part ${state.activeChapterIdx === -1 ? 'active' : ''}" onclick="jumpPdfToCover()">
+            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📘 표지 (1p)</span>
+          </div>`
+        : '';
+
+      list.innerHTML = coverItem + chapters.map((ch, idx) => {
         const activeCls = idx === state.activeChapterIdx ? 'active' : '';
         const partCls = ch.is_part ? 'is-part' : '';
-        const lockIcon = ch.locked ? '<span title="회원/인증 필요">🔒</span>' : '';
+        const lockIcon = (!isPdfMode && ch.locked) ? '<span title="유료/인증 필요">🔒</span>' : '';
         return `
           <div class="toc-item ${partCls} ${activeCls}" style="padding-left:${Math.min(ch.depth || 0, 2) * 12 + 10}px;" onclick="selectChapter(${idx})">
             <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escHtml(ch.subject)}</span>
@@ -929,18 +1419,39 @@
       }).join('');
     }
 
+    async function jumpPdfToCover() {
+      state.activeChapterIdx = -1;
+      renderToc();
+      if (state.mode !== 'pdf') {
+        await switchMode('pdf');
+      }
+      if (state.pdfDoc) {
+        await renderPdfPage(1);
+        document.getElementById('pdfStage').scrollTop = 0;
+      }
+    }
+
     async function selectChapter(idx) {
       state.activeChapterIdx = idx;
       renderToc();
-      if (state.mode !== 'web') {
-        await switchMode('web');
+      if (state.mode === 'pdf') {
+        await ensurePdfLoaded();
+        if (!state.pdfDoc) return;
+        const pageMap = await buildPdfChapterPageMap();
+        const targetPage = pageMap[idx];
+        if (targetPage) {
+          await renderPdfPage(targetPage);
+          document.getElementById('pdfStage').scrollTop = 0;
+        } else {
+          showToast('이 항목의 PDF 시작 페이지를 찾지 못했습니다. 페이지 이동 버튼으로 열람해 주세요.');
+        }
       } else {
         renderWebChapter();
       }
     }
 
     async function switchMode(mode) {
-      if (mode === 'pdf' && state.policy?.isPost2027 && !state.entitlement?.hasFullAccess) {
+      if (mode === 'pdf' && state.policy?.isPost2027 && !state.policy?.isFreePdfView && !state.policy?.isFreeOpenBook && !state.entitlement?.hasFullAccess) {
         showToast('2026-12-31 무료 PDF 열람이 종료되었습니다. 회원/인증 전용 웹 리더를 이용해 주세요.');
         mode = 'web';
       }
@@ -957,6 +1468,9 @@
       btnPdf.className = `mode-btn ${state.mode === 'pdf' ? 'active-pdf' : ''}`;
       btnWeb.className = `mode-btn ${state.mode === 'web' ? 'active-web' : ''}`;
 
+      renderToc();
+      renderWatermarks();
+
       if (state.mode === 'pdf') {
         pdfBox.style.display = 'flex';
         webBox.style.display = 'none';
@@ -967,22 +1481,32 @@
         renderWebHeaderMeta();
         renderWebChapter();
       }
-      renderWatermarks();
     }
 
     function renderWatermarks() {
-      const email = state.entitlement?.email || state.currentUser?.email || '';
+      const email = state.currentUser ? (state.entitlement?.email || state.currentUser.email || '') : '';
+      const isAdmin = isAdminViewer();
+      const showWatermark = (state.mode === 'pdf') && !isAdmin;
       const pdfWm = document.getElementById('pdfWatermarkLayer');
       const webWm = document.getElementById('webWatermarkLayer');
 
-      const wmText = email
-        ? `Licensed to: ${email} · books.dmdg-live.com`
-        : 'books.dmdg-live.com · 무료 열람 (~2026.12.31)';
+      webWm.textContent = '';
+      webWm.style.display = 'none';
 
-      pdfWm.innerHTML = Array.from({ length: 4 }, () => `<div class="watermark-text">${escHtml(wmText)}</div>`).join('');
-      webWm.textContent = wmText;
+      if (showWatermark) {
+        const wmText = email
+          ? `Licensed to: ${email} · books.dmdg-live.com`
+          : ((state.policy?.isFreePdfView || state.policy?.isFreeOpenBook)
+            ? 'books.dmdg-live.com · 무료 열람 전용 (다운로드 불가)'
+            : 'books.dmdg-live.com · 무료 열람 (~2026.12.31)');
+        pdfWm.style.display = '';
+        pdfWm.innerHTML = Array.from({ length: 4 }, () => `<div class="watermark-text">${escHtml(wmText)}</div>`).join('');
+      } else {
+        pdfWm.innerHTML = '';
+        pdfWm.style.display = 'none';
+      }
       if (window.DMDG_BOOKS_SHIELD) {
-        window.DMDG_BOOKS_SHIELD.setIdentity(email);
+        window.DMDG_BOOKS_SHIELD.setIdentity(email, !showWatermark);
       }
     }
 
@@ -1028,7 +1552,7 @@
               await switchMode('web');
               return;
             }
-          } catch (_) {}
+          } catch (_) { }
           loadingMsg.textContent = errMsg;
           return;
         }
@@ -1076,7 +1600,7 @@
       canvas.style.height = `${Math.floor(viewport.height)}px`;
 
       if (state.pdfRenderTask) {
-        try { state.pdfRenderTask.cancel(); } catch (_) {}
+        try { state.pdfRenderTask.cancel(); } catch (_) { }
       }
 
       const renderCtx = {
@@ -1139,11 +1663,16 @@
       const emailEl = document.getElementById('webUserEmail');
       const clearBtn = document.getElementById('btnClearPass');
       const ent = state.entitlement || { tierLabel: '비회원', email: null };
-      badge.textContent = ent.hasFullAccess ? `🔓 ${ent.tierLabel}` : `🔒 ${ent.tierLabel} (앞 2개 섹션 미리보기)`;
-      emailEl.textContent = ent.email ? ent.email : (ent.passVerified ? '초대코드 인증됨' : '로그인 전');
+      badge.textContent = ent.hasFullAccess ? `🔓 ${ent.tierLabel}` : `🔒 ${ent.tierLabel} (첫 페이지·챕터 1 무료)`;
+      emailEl.textContent = ent.email
+        ? ent.email
+        : (ent.passVerified
+          ? '초대코드 인증됨'
+          : '로그인 전');
       if (clearBtn) {
         clearBtn.style.display = state.passToken ? 'inline-flex' : 'none';
       }
+      updateDownloadButtonUI();
     }
 
     async function clearPassToken() {
@@ -1170,20 +1699,20 @@
         const loginBlock = !state.currentUser
           ? `<button type="button" class="btn-primary" onclick="signInWithGoogle()">🔑 Google 로그인하고 열람 권한 확인하기</button>`
           : `<div style="font-size:0.84rem; color:#7dd3fc; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.3); padding:0.6rem 0.9rem; border-radius:10px;">현재 로그인 계정: <strong>${escHtml(state.currentUser.email)}</strong> (${escHtml(state.entitlement?.tierLabel || '무료 회원')})</div>`;
-        const pdfFallbackBtn = !state.policy?.isPost2027
-          ? `<button type="button" class="btn-cyan" style="flex:1;" onclick="switchMode('pdf')">📄 ~2026.12.31 무료 PDF 뷰어로 보기</button>`
+        const pdfFallbackBtn = (state.policy?.isFreePdfView || !state.policy?.isPost2027)
+          ? `<button type="button" class="btn-cyan" style="flex:1;" onclick="switchMode('pdf')">📄 내장 PDF 뷰어로 무료 열람하기</button>`
           : '';
 
         stage.innerHTML = `
           <div class="chapter-header-box">
-            <span class="chapter-badge">🔒 회원/인증 전용 챕터</span>
+            <span class="chapter-badge">🔒 유료/회원 전용 챕터</span>
             <h2 class="chapter-title">${escHtml(ch.subject)}</h2>
           </div>
           <div class="lock-gate-card">
-            <div class="lock-gate-title">🔐 2027 회원/인증 전용 콘텐츠 잠금</div>
+            <div class="lock-gate-title">🔐 웹 리더 유료/회원 전용 챕터</div>
             <p class="lock-gate-desc">
-              무료 미리보기(프롤로그 및 Part 1 도입부 2개 섹션) 이후의 본문은
-              <strong>로그인한 구독/단건 소장/VIP 초대코드 회원</strong>에게만 서버에서 안전하게 전달됩니다.
+              워터마크 없는 웹 리더는 <strong>첫 페이지와 챕터 1(앞 2개 섹션)</strong>만 무료로 제공되며,
+              이후 챕터는 <strong>구독 · 단건 소장 · VIP 초대코드 회원</strong>에게만 서버에서 안전하게 전달됩니다.
             </p>
             <div class="gate-actions">
               ${loginBlock}
@@ -1192,7 +1721,7 @@
                 <button type="button" class="btn-cyan" onclick="redeemCode('gateCodeInput')">🎟️ 초대코드 인증</button>
               </div>
               <div style="display:flex; gap:0.6rem; flex-wrap:wrap; margin-top:0.25rem;">
-                <a href="https://dmdg-live.com/store" target="_blank" rel="noopener noreferrer" class="btn-cyan" style="flex:1;">💳 단건 / Pro 구독 안내 ↗</a>
+                <button type="button" class="btn-cyan" style="flex:1;" onclick="handlePdfDownloadClick()">📥 소장/구독 안내 보기</button>
                 ${pdfFallbackBtn}
               </div>
             </div>
@@ -1237,7 +1766,7 @@
           return;
         }
         if (typeof hljs !== 'undefined') {
-          try { hljs.highlightElement(block); } catch (_) {}
+          try { hljs.highlightElement(block); } catch (_) { }
         }
       });
 
@@ -1250,13 +1779,13 @@
             ],
             throwOnError: false
           });
-        } catch (_) {}
+        } catch (_) { }
       }
 
       if (typeof mermaid !== 'undefined' && article.querySelector('.mermaid')) {
         try {
           mermaid.run({ nodes: article.querySelectorAll('.mermaid') });
-        } catch (_) {}
+        } catch (_) { }
       }
 
       if (window.DMDG_BOOKS_SHIELD) {
@@ -1292,6 +1821,10 @@
     let initialized = false;
     auth.onAuthStateChanged(async (user) => {
       state.currentUser = user || null;
+      if (!user) {
+        state.entitlement = null;
+        state.pdfLoadedForUserKey = null;
+      }
       updateAuthUI();
       if (!initialized || user || state.book) {
         initialized = true;
@@ -1299,7 +1832,8 @@
       }
     });
   </script>
-<script src="./books_shield.js"></script>
-<script src="https://dmdg-live.com/assets/dmdg_common.js" defer></script>
+  <script src="./books_shield.js"></script>
+  <script src="https://dmdg-live.com/assets/dmdg_common.js" defer></script>
 </body>
+
 </html>

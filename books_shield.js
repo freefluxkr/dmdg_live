@@ -15,11 +15,20 @@
   var TOAST_ID = 'dmdg-shield-toast';
   var BLUR_CLASS = 'dmdg-shield-blurred';
 
+  var ADMIN_EMAILS = {
+    'tuesvonita@gmail.com': true,
+    'dmdg.official@gmail.com': true
+  };
   var currentIdentity = '';
+  var watermarkExempt = false;
   var tempVeilTimer = null;
   var toastTimer = null;
   var isApplyingSelf = false;
   var observer = null;
+
+  function isAdminEmail(email) {
+    return Boolean(ADMIN_EMAILS[String(email || '').trim().toLowerCase()]);
+  }
 
   function getSessionId() {
     try {
@@ -133,7 +142,22 @@
     head.appendChild(style);
   }
 
+  function removeWatermark() {
+    var wm = document.getElementById(WM_ID);
+    if (!wm) return;
+    isApplyingSelf = true;
+    try {
+      wm.remove();
+    } finally {
+      isApplyingSelf = false;
+    }
+  }
+
   function ensureWatermark() {
+    if (watermarkExempt) {
+      removeWatermark();
+      return;
+    }
     var body = document.body;
     if (!body) return;
     isApplyingSelf = true;
@@ -221,7 +245,7 @@
   }
 
   function checkWatermarkIntegrity() {
-    if (isApplyingSelf || !document.body) return;
+    if (watermarkExempt || isApplyingSelf || !document.body) return;
     var wm = document.getElementById(WM_ID);
     if (!wm) {
       ensureWatermark();
@@ -355,7 +379,7 @@
   }
 
   function stampPdfCanvas(canvas) {
-    if (!canvas || !canvas.getContext) return;
+    if (watermarkExempt || !canvas || !canvas.getContext) return;
     try {
       var ctx = canvas.getContext('2d');
       if (!ctx) return;
@@ -434,9 +458,15 @@
     } catch (_) {}
   }
 
-  function setIdentity(email) {
+  function setIdentity(email, isAdminFlag) {
     currentIdentity = String(email || '').trim();
-    ensureWatermark();
+    watermarkExempt = Boolean(isAdminFlag) || isAdminEmail(currentIdentity);
+    if (watermarkExempt) {
+      removeWatermark();
+      hideVeil();
+    } else {
+      ensureWatermark();
+    }
   }
 
   bindEvents();
