@@ -103,7 +103,17 @@
         </div>
 
         <div class="flex flex-wrap gap-3 pt-2">
-          \1<button type="button" onclick="lookupSavedAdvancedScore()" class="py-3.5 px-5 rounded-xl font-bold text-xs bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 border border-emerald-500/40 transition">\n            🔍 저장된 내 점수 확인 (본인 이름)\n          </button>\n          \2\n        <div id="saved-score-lookup-box" class="hidden rounded-xl border border-slate-700 bg-slate-900/80 p-3.5 text-xs leading-relaxed"></div>
+          <button onclick="startExam('ALL')" class="flex-1 min-w-[220px] py-3.5 px-6 rounded-xl font-black text-slate-950 text-sm shadow-lg transition hover:brightness-110" style="background: linear-gradient(135deg, #10b981, #38bdf8);">
+            🚀 전체 30문항 실전 시험 &amp; 직무 추천 시작하기
+          </button>
+          <button type="button" onclick="lookupSavedAdvancedScore()" class="py-3.5 px-5 rounded-xl font-bold text-xs bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 border border-emerald-500/40 transition">
+            🔍 저장된 내 점수 확인 (본인 이름)
+          </button>
+          <button onclick="showSampleResult()" class="py-3.5 px-5 rounded-xl font-bold text-xs bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/40 transition">
+            📊 직무 추천 평가지표 결과 미리보기 (샘플)
+          </button>
+        </div>
+        <div id="saved-score-lookup-box" class="hidden rounded-xl border border-slate-700 bg-slate-900/80 p-3.5 text-xs leading-relaxed"></div>
       </div>
     </section>
 
