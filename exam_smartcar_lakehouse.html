@@ -8,7 +8,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
-  <script src="js/aces_score_lock.js"></script>
+  <script src="js/aces_score_lock.js?v=20261230_seq"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
   <style>
     @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
@@ -103,13 +103,7 @@
         </div>
 
         <div class="flex flex-wrap gap-3 pt-2">
-          <button onclick="startExam('ALL')" class="flex-1 min-w-[220px] py-3.5 px-6 rounded-xl font-black text-slate-950 text-sm shadow-lg transition hover:brightness-110" style="background: linear-gradient(135deg, #38bdf8, #10b981);">
-            🚀 전체 30문항 실전 시험 &amp; 직무 추천 시작하기
-          </button>
-          <button onclick="showSampleResult()" class="py-3.5 px-5 rounded-xl font-bold text-xs bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/40 transition">
-            📊 직무 추천 평가지표 결과 미리보기 (샘플)
-          </button>
-        </div>
+          \1<button type="button" onclick="lookupSavedAdvancedScore()" class="py-3.5 px-5 rounded-xl font-bold text-xs bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 border border-emerald-500/40 transition">\n            🔍 저장된 내 점수 확인 (본인 이름)\n          </button>\n          \2\n        <div id="saved-score-lookup-box" class="hidden rounded-xl border border-slate-700 bg-slate-900/80 p-3.5 text-xs leading-relaxed"></div>
       </div>
     </section>
 
@@ -160,6 +154,8 @@
             <span id="res-pass-badge" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold"></span>
           </div>
         </div>
+
+        <div id="res-save-status-banner" class="hidden"></div>
 
         <!-- Area Breakdown -->
         <div>
@@ -239,6 +235,8 @@
     let timerId = null;
     let radarChart = null;
     let lastDetails = [];
+    let pendingExamResult = null;
+    let isResultSaved = false;
 
     function shuffleArray(arr) {
       const a = arr.slice();
@@ -380,7 +378,17 @@
       const totalCnt = details.length;
       const score100 = Math.round((correctCnt / totalCnt) * 100);
 
-      renderDashboard(session.studentName, score100, correctCnt, totalCnt, details, false);
+      pendingExamResult = {
+        studentName: session.studentName,
+        score100: score100,
+        correctCnt: correctCnt,
+        totalCnt: totalCnt,
+        details: details
+      };
+      isResultSaved = false;
+
+      renderDashboard(session.studentName, score100, correctCnt, totalCnt, details, false, false);
+      openSaveScoreModal();
     }
 
     function showSampleResult() {
@@ -390,14 +398,133 @@
         isCorrect: (i % 7 !== 0)
       }));
       lastDetails = sampleDetails;
+      pendingExamResult = null;
+      isResultSaved = false;
       const correctCnt = sampleDetails.filter(d => d.isCorrect).length;
       const score100 = Math.round((correctCnt / sampleDetails.length) * 100);
       document.getElementById("view-start").classList.add("hidden");
       document.getElementById("view-result").classList.remove("hidden");
-      renderDashboard("샘플 응시자 (데모)", score100, correctCnt, sampleDetails.length, sampleDetails, true);
+      renderDashboard("샘플 응시자 (데모)", score100, correctCnt, sampleDetails.length, sampleDetails, true, false);
     }
 
-    function renderDashboard(studentName, score100, correctCnt, totalCnt, details, isDemo = false) {
+    function updateSaveStatusBanner(isDemo, isSaved, studentName, savedToCloud) {
+      const banner = document.getElementById("res-save-status-banner");
+      if (!banner) return;
+      if (isDemo) {
+        banner.classList.add("hidden");
+        return;
+      }
+      banner.classList.remove("hidden");
+      if (isSaved) {
+        const cloudNote = savedToCloud === false ? " (브라우저 저장 · 네트워크 복구 시 재조회 확인)" : "";
+        banner.className = "rounded-xl border border-emerald-500/40 bg-emerald-950/35 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-200";
+        banner.innerHTML = `<span>✅ <b>${escapeHtml(studentName)}</b> 님 이름으로 점수가 저장되었습니다. 추후 본인 이름으로 조회 및 A.C.E.S 연동이 가능합니다.${cloudNote}</span>`;
+      } else {
+        banner.className = "rounded-xl border border-amber-500/50 bg-amber-950/35 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-200";
+        banner.innerHTML = `<span>⚠️ 현재 결과는 <b>저장되지 않았습니다.</b> 추후 본인 이름으로 확인·연동하려면 저장해 주세요.</span>
+          <button type="button" onclick="openSaveScoreModal()" class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold transition shrink-0">💾 지금 본인 이름으로 저장하기</button>`;
+      }
+    }
+
+    function openSaveScoreModal() {
+      if (!pendingExamResult) return;
+      const modal = document.getElementById("save-score-modal");
+      if (!modal) return;
+      const statusText = pendingExamResult.score100 >= 80 ? "PASS (합격)" : "보완 권장 (80점 미만)";
+      const statusCls = pendingExamResult.score100 >= 80 ? "text-emerald-300" : "text-rose-300";
+      document.getElementById("save-modal-score-summary").innerHTML = `
+        <div class="text-xs text-slate-400 mb-1">${escapeHtml(EXAM_META.title)}</div>
+        <div class="flex items-baseline justify-between gap-2">
+          <span class="code-font text-2xl font-black text-white">${pendingExamResult.score100}점 <span class="text-xs font-bold text-slate-400">/ 100점</span></span>
+          <span class="text-xs font-extrabold ${statusCls}">${statusText} · ${pendingExamResult.correctCnt}/${pendingExamResult.totalCnt}문항</span>
+        </div>
+      `;
+      const nameInput = document.getElementById("save-modal-student-name");
+      nameInput.value = (pendingExamResult.studentName && pendingExamResult.studentName !== "학습자") ? pendingExamResult.studentName : "";
+      const errEl = document.getElementById("save-modal-error-msg");
+      errEl.classList.add("hidden");
+      errEl.textContent = "";
+      modal.classList.remove("hidden");
+      setTimeout(() => nameInput.focus(), 60);
+    }
+
+    async function confirmSaveExamResult() {
+      if (!pendingExamResult || !window.DMDGScoreLock) return;
+      const nameInput = document.getElementById("save-modal-student-name");
+      const errEl = document.getElementById("save-modal-error-msg");
+      const btn = document.getElementById("btn-confirm-save-score");
+      const cleanName = nameInput.value.trim();
+      if (!cleanName) {
+        errEl.textContent = "추후 조회 및 A.C.E.S 연동을 위해 저장할 본인 성명을 입력해 주세요.";
+        errEl.classList.remove("hidden");
+        nameInput.focus();
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = "저장 중...";
+      try {
+        const res = await window.DMDGScoreLock.saveOfficialExamScoreAsync(EXAM_META.id, pendingExamResult.score100, cleanName);
+        pendingExamResult.studentName = cleanName;
+        isResultSaved = true;
+        document.getElementById("res-student-name").textContent = cleanName;
+        updateSaveStatusBanner(false, true, cleanName, res.savedToCloud);
+
+        const sendBtn = document.getElementById("btn-send-aces");
+        if (sendBtn && res.signedQuery) {
+          sendBtn.href = `career_aces.html?${res.signedQuery}`;
+          sendBtn.style.opacity = "1";
+          sendBtn.textContent = "🚀 A.C.E.S 종합 직무진단에 공인 검증 성적 연동하기 ➔";
+          sendBtn.onclick = null;
+        }
+        document.getElementById("save-score-modal").classList.add("hidden");
+      } catch (err) {
+        errEl.textContent = "저장 중 오류가 발생했습니다: " + (err && err.message ? err.message : err);
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "💾 본인 이름으로 저장하기";
+      }
+    }
+
+    function skipSaveExamResult() {
+      document.getElementById("save-score-modal").classList.add("hidden");
+      isResultSaved = false;
+      updateSaveStatusBanner(false, false, pendingExamResult ? pendingExamResult.studentName : "응시자", false);
+    }
+
+    async function lookupSavedAdvancedScore() {
+      const nameInput = document.getElementById("input-student-name");
+      const box = document.getElementById("saved-score-lookup-box");
+      const cleanName = nameInput ? nameInput.value.trim() : "";
+      if (!cleanName) {
+        alert("저장된 점수를 조회할 본인 성명을 입력해 주세요.");
+        if (nameInput) nameInput.focus();
+        return;
+      }
+      box.classList.remove("hidden");
+      box.className = "rounded-xl border border-cyan-500/40 bg-slate-900/90 p-3.5 text-xs text-cyan-200 leading-relaxed";
+      box.textContent = "🔄 저장된 점수를 조회하는 중입니다...";
+      try {
+        const res = await window.DMDGScoreLock.lookupAdvancedExamByName(EXAM_META.id, cleanName);
+        if (!res.found || !res.record) {
+          box.className = "rounded-xl border border-amber-500/40 bg-amber-950/30 p-3.5 text-xs text-amber-200 leading-relaxed";
+          box.innerHTML = `ℹ️ <b>${escapeHtml(cleanName)}</b> 님 이름으로 저장된 이 시험 기록이 없습니다. 시험 완료 후 [본인 이름으로 저장하기]를 진행해 주세요.`;
+          return;
+        }
+        const rec = res.record;
+        const dt = rec.submittedAt ? new Date(rec.submittedAt).toLocaleString("ko-KR") : "";
+        const passText = rec.score100 >= 80 ? "PASS" : "보완 권장";
+        const q = new URLSearchParams({ exam: rec.examId, score: String(rec.score100), ts: String(rec.ts), name: rec.studentName, sig: rec.sig });
+        box.className = "rounded-xl border border-emerald-500/45 bg-emerald-950/35 p-3.5 text-xs text-emerald-100 leading-relaxed flex flex-wrap items-center justify-between gap-2";
+        box.innerHTML = `<div>✅ <b>${escapeHtml(rec.studentName)}</b> 님 최근 저장 점수: <b class="text-cyan-300 code-font text-sm">${rec.score100}점</b> (${passText}) · 총 ${res.history.length}회 저장<br><span class="text-slate-400">최근 응시일시: ${escapeHtml(dt)}</span></div>
+          <a href="career_aces.html?${q.toString()}" class="px-3.5 py-2 rounded-lg font-extrabold text-slate-950 shrink-0" style="background: linear-gradient(135deg, #38bdf8, #10b981);">A.C.E.S 성적 연동 ➔</a>`;
+      } catch (err) {
+        box.className = "rounded-xl border border-rose-500/45 bg-rose-950/35 p-3.5 text-xs text-rose-200 leading-relaxed";
+        box.textContent = "⚠️ 점수 조회 오류: " + (err && err.message ? err.message : err);
+      }
+    }
+
+    function renderDashboard(studentName, score100, correctCnt, totalCnt, details, isDemo = false, isSaved = false) {
       document.getElementById("res-student-name").textContent = studentName;
       document.getElementById("res-score-100").textContent = score100;
       document.getElementById("res-correct-count").textContent = `${correctCnt} / ${totalCnt}문항 정답`;
@@ -450,7 +577,8 @@
         </div>
       `).join("");
 
-      // Update A.C.E.S integration link (Signed Token — Real Exam Only)
+      // Update A.C.E.S integration link (Signed Token — Real Exam & Saved Only)
+      updateSaveStatusBanner(isDemo, isSaved, studentName, true);
       const sendBtn = document.getElementById("btn-send-aces");
       if (sendBtn) {
         if (isDemo || !window.DMDGScoreLock) {
@@ -461,12 +589,14 @@
             e.preventDefault();
             alert("샘플 미리보기 점수는 공인 직무추천 포털로 전송할 수 없습니다. [응시 시작하기]로 실제 시험을 완료해 주세요.");
           };
-        } else {
-          const signedQuery = window.DMDGScoreLock.recordOfficialExamScore(EXAM_META.id, score100, studentName);
-          sendBtn.href = `career_aces.html?${signedQuery}`;
-          sendBtn.style.opacity = "1";
-          sendBtn.textContent = "🚀 A.C.E.S 종합 직무진단에 공인 검증 성적 연동하기 ➔";
-          sendBtn.onclick = null;
+        } else if (!isSaved) {
+          sendBtn.href = "#";
+          sendBtn.style.opacity = "0.9";
+          sendBtn.textContent = "💾 먼저 본인 이름으로 저장 후 A.C.E.S에 연동하기";
+          sendBtn.onclick = function (e) {
+            e.preventDefault();
+            openSaveScoreModal();
+          };
         }
       }
 
@@ -603,7 +733,47 @@
     }
 
     initStartView();
+    try {
+      const prefill = new URLSearchParams(window.location.search).get("student");
+      const nameInput = document.getElementById("input-student-name");
+      if (prefill && nameInput && !nameInput.value) {
+        nameInput.value = prefill.trim();
+      }
+    } catch (_) {}
+    document.getElementById("save-modal-student-name")?.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        confirmSaveExamResult();
+      }
+    });
   </script>
+
+  <!-- Save Score Confirmation Modal -->
+  <div id="save-score-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-cyan-500/40 shadow-2xl p-6 space-y-4">
+      <div class="space-y-1">
+        <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">평가 채점 완료</span>
+        <h3 class="text-lg font-black text-white">💾 본인 이름으로 점수를 저장할까요?</h3>
+      </div>
+      <div id="save-modal-score-summary" class="rounded-xl bg-slate-950 border border-slate-800 p-4"></div>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        본인 이름으로 저장하시면 추후 이 화면과 <b>A.C.E.S 직무진단</b>에서 점수를 다시 확인·연동할 수 있습니다. 저장하지 않아도 이번 화면에서 점수와 해설을 바로 볼 수 있습니다.
+      </p>
+      <div>
+        <label for="save-modal-student-name" class="block text-xs font-bold text-slate-300 mb-1.5">저장할 본인 성명</label>
+        <input id="save-modal-student-name" type="text" maxlength="30" placeholder="본인 이름을 입력하세요 (예: 홍길동)" class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white outline-none">
+        <div id="save-modal-error-msg" class="hidden mt-1.5 text-xs text-rose-400"></div>
+      </div>
+      <div class="flex flex-col gap-2 pt-1">
+        <button type="button" id="btn-confirm-save-score" onclick="confirmSaveExamResult()" class="w-full py-3 rounded-xl font-extrabold text-sm text-slate-950 transition hover:brightness-110" style="background: linear-gradient(135deg, #38bdf8, #10b981);">
+          💾 본인 이름으로 저장하기
+        </button>
+        <button type="button" onclick="skipSaveExamResult()" class="w-full py-2.5 rounded-xl font-bold text-xs text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+          저장하지 않고 결과만 보기
+        </button>
+      </div>
+    </div>
+  </div>
 <script src="https://dmdg-live.com/assets/dmdg_common.js" defer></script>
 </body>
 </html>

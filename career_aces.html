@@ -15,7 +15,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
   <script src="js/firebase-config.js"></script>
   <script src="js/dmdg_account_ui.js"></script>
-  <script src="js/aces_score_lock.js"></script>
+  <script src="js/aces_score_lock.js?v=20261230_seq"></script>
 
   <style>
     :root {
@@ -521,6 +521,95 @@
       margin-top: 14px;
     }
 
+    /* Sequential Exam Stepper & Locked Cards */
+    .seq-stepper {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+      margin: 14px 0 18px;
+    }
+    @media (max-width: 820px) {
+      .seq-stepper { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+    }
+    .seq-step-pill {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+      font-size: 11px;
+      color: #94a3b8;
+      line-height: 1.3;
+    }
+    .seq-step-pill strong { display: block; font-size: 10px; letter-spacing: 0.03em; margin-bottom: 2px; }
+    .seq-step-pill.done {
+      border-color: rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+    }
+    .seq-step-pill.current {
+      border-color: rgba(56, 189, 248, 0.8);
+      background: rgba(14, 165, 233, 0.18);
+      color: #e0f2fe;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+    }
+    .seq-step-pill.locked {
+      opacity: 0.55;
+      background: #090d16;
+    }
+    .exam-mini-card.seq-done {
+      border-color: rgba(16, 185, 129, 0.6) !important;
+      background: rgba(6, 78, 59, 0.22);
+    }
+    .exam-mini-card.seq-current {
+      border-color: rgba(56, 189, 248, 0.85) !important;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.18);
+    }
+    .exam-mini-card.seq-locked {
+      opacity: 0.62;
+      filter: grayscale(0.25);
+    }
+    .exam-step-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 9999px;
+      margin-bottom: 5px;
+      letter-spacing: 0.02em;
+    }
+    .exam-step-tag.done { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.45); }
+    .exam-step-tag.current { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.5); }
+    .exam-step-tag.locked { background: rgba(51, 65, 85, 0.55); color: #94a3b8; border: 1px solid #475569; }
+    .exam-link-btn.seq-locked-btn {
+      background: #1e293b !important;
+      color: #94a3b8 !important;
+      border: 1px dashed #475569 !important;
+      cursor: not-allowed !important;
+    }
+    .aces-modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .aces-modal-overlay.open { display: flex; }
+    .aces-modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: #0f172a;
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6);
+      color: #f8fafc;
+    }
+
     .mode-select-card {
       background: #0f172a;
       border: 2px solid #1e293b;
@@ -700,6 +789,16 @@
           </div>
         </div>
       </div>
+
+      <!-- 저장된 A.C.E.S 진단 리포트 본인 이름 조회 바 -->
+      <div style="margin-top: 16px; background: #0b1220; border: 1px solid #1e293b; border-radius: 12px; padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+        <span style="font-size: 12px; font-weight: 800; color: #cbd5e1; white-space: nowrap;">📂 저장된 내 A.C.E.S 결과 조회</span>
+        <input type="text" id="acesReportLookupName" placeholder="저장한 본인 이름 입력 (예: 홍길동)" style="flex: 1; min-width: 190px; background: #0f172a; border: 1px solid #334155; color: #f8fafc; padding: 8px 12px; border-radius: 8px; font-size: 12.5px;">
+        <button type="button" onclick="lookupSavedAcesReport()" style="background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(16, 185, 129, 0.5); color: #34d399; padding: 8px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 800; cursor: pointer;">
+          🔍 저장된 리포트 불러오기
+        </button>
+        <span id="acesReportLookupStatus" style="font-size: 11.5px; color: #94a3b8; width: 100%; display: none;"></span>
+      </div>
     </section>
 
     <!-- VIEW A: 5분 쾌속 진단 모드 (12문항 슬라이더) -->
@@ -844,66 +943,86 @@
 
     <!-- VIEW B: 정규 4대 + 심화 3대 시험 성적 기반 공인 인증 모드 -->
     <div id="officialExamView" class="screen-card" style="display: none;">
-      <span class="step-badge" style="background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.4); color: #34d399;">OFFICIAL EXAM VERIFICATION (7 EXAMS · 490Q)</span>
+      <span class="step-badge" style="background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.4); color: #34d399;">OFFICIAL EXAM VERIFICATION (7 EXAMS · 490Q · SEQUENTIAL)</span>
       <h2 style="color: #f8fafc; font-size: 19px; margin-bottom: 6px;">🎓 정규 4대 + 심화 3대 실무 시험 응시 및 성적표 연동</h2>
-      <p style="color: #94a3b8; font-size: 13px; margin-bottom: 20px;">
-        실제 공인 평가 시험(기초 400문항 + 심화 90문항 = 총 490문항) 중 응시하신 과목의 점수를 입력해 주세요. (심화 3종 시험에서도 직무 추천 평가지표가 실시간 작동합니다.)
+      <p style="color: #94a3b8; font-size: 13px; margin-bottom: 14px;">
+        <strong>순차 응시 안내:</strong> SQL 실무 평가 → AI·LLM 사전수학 → AI 데이터 분석 → 파이썬 &amp; ML/DL → 심화 1 → 심화 2 → 심화 3 순서대로 응시합니다. 각 시험 완료 후 <strong>본인 이름으로 저장</strong>하면 다음 단계 시험이 자동으로 열립니다.
       </p>
 
-      <!-- 기초 4대 시험 바로가기 링크 그리드 -->
+      <!-- 7대 공인 시험 Firestore 실명 연동 조회 바 (상단 우선 배치) -->
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: #0b1220; border: 1.5px solid rgba(56, 189, 248, 0.35); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px;">
+        <input type="text" id="candidateLookupName" placeholder="응시자 본인 성명 입력 (예: 홍길동) — 다음 시험에 자동 전달됨" style="flex: 1; min-width: 240px; background: #0f172a; border: 1px solid #334155; color: #f8fafc; padding: 10px 12px; border-radius: 8px; font-size: 13px; font-weight: 600;">
+        <button type="button" id="btnLookupFirestore" onclick="lookupOfficialBasicScores()" style="background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 800; cursor: pointer;">
+          🔍 7대 공인 시험 성적 조회 · 단계 해금
+        </button>
+        <span id="lookupStatusMsg" style="font-size: 12px; color: #94a3b8; width: 100%;">※ 본인 이름으로 저장한 시험 완료 기록을 조회하면 다음 순서 시험이 자동으로 열립니다. (시험 탭에서 돌아오면 자동 재확인)</span>
+      </div>
+
+      <!-- 7단계 순차 진행 로드맵 바 -->
+      <div id="sequentialExamStepper" class="seq-stepper"></div>
+      <div id="sequentialAlertMsg" style="display: none; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.5); color: #fde68a; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; font-size: 12.5px; font-weight: 700;"></div>
+
+      <!-- 기초 4대 시험 바로가기 링크 그리드 (순서 1~4) -->
       <div class="exam-grid">
-        <div class="exam-mini-card">
+        <div class="exam-mini-card" data-exam-id="sql" data-step-num="1">
           <div>
+            <span class="exam-step-tag current" id="step_tag_sql">STEP 1 · 응시 가능</span>
             <h4>🗄️ SQL 실무 평가</h4>
-            <span>총 90문항 · MySQL 쿼리 실기</span>
+            <span>총 90문항 · MySQL 쿼리 실기 (단원별 자유 응시)</span>
           </div>
-          <a href="https://freefluxkr.github.io/sql_exam/" target="_blank" class="exam-link-btn">시험 응시하기 ➔</a>
+          <a href="https://freefluxkr.github.io/sql_exam/" data-exam-id="sql" data-base-url="https://freefluxkr.github.io/sql_exam/" target="_blank" class="exam-link-btn seq-exam-btn">STEP 1 응시하기 ➔</a>
         </div>
-        <div class="exam-mini-card">
+        <div class="exam-mini-card" data-exam-id="math" data-step-num="2">
           <div>
+            <span class="exam-step-tag locked" id="step_tag_math">STEP 2 · 대기</span>
             <h4>📐 AI·LLM 사전수학</h4>
             <span>총 75문항 · 선형대수/미적분</span>
           </div>
-          <a href="https://freefluxkr.github.io/ai_math_exam/" target="_blank" class="exam-link-btn">시험 응시하기 ➔</a>
+          <a href="https://freefluxkr.github.io/ai_math_exam/" data-exam-id="math" data-base-url="https://freefluxkr.github.io/ai_math_exam/" target="_blank" class="exam-link-btn seq-exam-btn">🔒 이전 단계 완료 필요</a>
         </div>
-        <div class="exam-mini-card">
+        <div class="exam-mini-card" data-exam-id="data" data-step-num="3">
           <div>
+            <span class="exam-step-tag locked" id="step_tag_data">STEP 3 · 대기</span>
             <h4>🧠 AI 데이터 분석</h4>
             <span>총 90문항 · CNN/RNN/XAI</span>
           </div>
-          <a href="https://freefluxkr.github.io/ai_data_exam/" target="_blank" class="exam-link-btn">시험 응시하기 ➔</a>
+          <a href="https://freefluxkr.github.io/ai_data_exam/" data-exam-id="data" data-base-url="https://freefluxkr.github.io/ai_data_exam/" target="_blank" class="exam-link-btn seq-exam-btn">🔒 이전 단계 완료 필요</a>
         </div>
-        <div class="exam-mini-card">
+        <div class="exam-mini-card" data-exam-id="python" data-step-num="4">
           <div>
+            <span class="exam-step-tag locked" id="step_tag_python">STEP 4 · 대기</span>
             <h4>🐍 파이썬 &amp; ML/DL</h4>
             <span>총 145문항 · Pandas/Numpy</span>
           </div>
-          <a href="https://freefluxkr.github.io/python_ai_exam/" target="_blank" class="exam-link-btn">시험 응시하기 ➔</a>
+          <a href="https://freefluxkr.github.io/python_ai_exam/" data-exam-id="python" data-base-url="https://freefluxkr.github.io/python_ai_exam/" target="_blank" class="exam-link-btn seq-exam-btn">🔒 이전 단계 완료 필요</a>
         </div>
       </div>
 
-      <!-- 심화 3대 실전 시험 바로가기 링크 그리드 -->
+      <!-- 심화 3대 실전 시험 바로가기 링크 그리드 (순서 5~7) -->
       <div class="exam-grid" style="margin-top: 12px;">
-        <div class="exam-mini-card" style="border-color: rgba(56, 189, 248, 0.45);">
+        <div class="exam-mini-card" data-exam-id="smartcar_lakehouse" data-step-num="5" style="border-color: rgba(56, 189, 248, 0.45);">
           <div>
+            <span class="exam-step-tag locked" id="step_tag_smartcar_lakehouse">STEP 5 · 대기</span>
             <h4 style="color:#38bdf8;">🚗 심화 1: 자율주행 레이크하우스</h4>
             <span>총 30문항 · Kafka·HDFS·Hive·DNN</span>
           </div>
-          <a href="exam_smartcar_lakehouse" target="_blank" class="exam-link-btn">시험 응시하기 ➔</a>
+          <a href="exam_smartcar_lakehouse.html" data-exam-id="smartcar_lakehouse" data-base-url="exam_smartcar_lakehouse.html" target="_blank" class="exam-link-btn seq-exam-btn">🔒 이전 단계 완료 필요</a>
         </div>
-        <div class="exam-mini-card" style="border-color: rgba(16, 185, 129, 0.45);">
+        <div class="exam-mini-card" data-exam-id="graphrag_mcp" data-step-num="6" style="border-color: rgba(16, 185, 129, 0.45);">
           <div>
+            <span class="exam-step-tag locked" id="step_tag_graphrag_mcp">STEP 6 · 대기</span>
             <h4 style="color:#34d399;">🕸️ 심화 2: FastMCP·GraphRAG</h4>
             <span>총 30문항 · Linux·Neo4j·Hybrid RRF</span>
           </div>
-          <a href="exam_graphrag_mcp" target="_blank" class="exam-link-btn">시험 응시하기 ➔</a>
+          <a href="exam_graphrag_mcp.html" data-exam-id="graphrag_mcp" data-base-url="exam_graphrag_mcp.html" target="_blank" class="exam-link-btn seq-exam-btn">🔒 이전 단계 완료 필요</a>
         </div>
-        <div class="exam-mini-card" style="border-color: rgba(168, 85, 247, 0.45);">
+        <div class="exam-mini-card" data-exam-id="continual_memory" data-step-num="7" style="border-color: rgba(168, 85, 247, 0.45);">
           <div>
+            <span class="exam-step-tag locked" id="step_tag_continual_memory">STEP 7 · 대기</span>
             <h4 style="color:#d8b4fe;">🧠 심화 3: 지속 메모리 &amp; 모델 정렬</h4>
             <span>총 30문항 · Temporal KG·QLoRA·DPO</span>
           </div>
-          <a href="exam_continual_memory" target="_blank" class="exam-link-btn">시험 응시하기 ➔</a>
+          <a href="exam_continual_memory.html" data-exam-id="continual_memory" data-base-url="exam_continual_memory.html" target="_blank" class="exam-link-btn seq-exam-btn">🔒 이전 단계 완료 필요</a>
         </div>
       </div>
 
@@ -918,20 +1037,11 @@
 
         <div style="background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; font-size: 12.5px; color: #cbd5e1; line-height: 1.6;">
           • 공정한 공인 리포트 발급을 위해 <strong style="color: #f87171;">모든 7대 시험 점수의 직접 키보드 입력·URL 임의 조작·DOM 변조는 원천 차단</strong>됩니다.<br>
-          • <strong>기초 4대 + 심화 3대(총 7대 공인 시험)</strong> 완료 후 아래 <strong>응시자 실명으로 Firestore 성적 조회</strong>를 누르거나, 심화 시험 결과 화면의 연동 버튼을 누르면 무결성 서명과 함께 자동 반영됩니다.
+          • <strong>기초 4대 + 심화 3대(총 7대 공인 시험)</strong> 완료 후 상단에서 <strong>본인 성명으로 성적 조회</strong>를 누르거나, 심화 시험 결과 화면의 연동 버튼을 누르면 무결성 서명과 함께 자동 반영됩니다.
         </div>
 
         <!-- 변조 경고 배너 -->
         <div id="tamperAlertBanner" style="display: none; background: rgba(239, 68, 68, 0.14); border: 1.5px solid rgba(239, 68, 68, 0.6); color: #fecaca; border-radius: 10px; padding: 11px 14px; margin-bottom: 16px; font-size: 12.5px; font-weight: 700;"></div>
-
-        <!-- 7대 공인 시험 Firestore 실명 연동 조회 바 -->
-        <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: #0b1220; border: 1px solid #1e293b; border-radius: 10px; padding: 12px 14px; margin-bottom: 18px;">
-          <input type="text" id="candidateLookupName" placeholder="7대 공인 시험 응시자 실명 입력 (예: 홍길동)" style="flex: 1; min-width: 220px; background: #0f172a; border: 1px solid #334155; color: #f8fafc; padding: 9px 12px; border-radius: 8px; font-size: 13px; font-weight: 600;">
-          <button type="button" id="btnLookupFirestore" onclick="lookupOfficialBasicScores()" style="background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; border: none; padding: 9px 16px; border-radius: 8px; font-size: 13px; font-weight: 800; cursor: pointer;">
-            🔍 7대 공인 시험 성적 조회
-          </button>
-          <span id="lookupStatusMsg" style="font-size: 12px; color: #94a3b8; width: 100%;">※ 7대 공인 시험(기초 4대 + 심화 3대) 중 응시 완료한 과목이 동일한 응시자 성명으로 조회·잠금 연동됩니다.</span>
-        </div>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 14px; margin-bottom: 20px;">
           <div>
@@ -997,6 +1107,9 @@
           <button class="btn-pdf-download" id="btnDownloadReportPdf" onclick="downloadReportPDF()">🔒 성적표 PDF 다운로드 (2027.01.01 오픈 · 웹 무료 열람)</button>
         </div>
       </div>
+
+      <!-- A.C.E.S 진단 리포트 저장 상태 배너 -->
+      <div id="acesSaveStatusBanner" style="display: none; margin-bottom: 16px; border-radius: 12px; padding: 12px 16px; font-size: 12.5px; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;"></div>
 
       <!-- Printable Report Container -->
       <div id="printableReport" class="screen-card" style="padding: 28px;">
@@ -1476,7 +1589,11 @@
       }
     }
 
+    let _currentReportKind = 'self';
+    let _currentAcesReportState = null;
+
     function setReportTypeBadge(kind) {
+      _currentReportKind = kind;
       const badge = document.getElementById('reportTypeBadge');
       if (!badge) return;
       if (kind === 'official') {
@@ -1581,7 +1698,129 @@
       } finally {
         _isSyncingLockedInputs = false;
       }
+      syncSequentialExamUI();
     }
+
+    const SEQ_EXAM_META = [
+      { id: 'sql', step: 1, short: 'SQL 실무', label: 'SQL 실무 평가' },
+      { id: 'math', step: 2, short: '사전수학', label: 'AI·LLM 사전수학' },
+      { id: 'data', step: 3, short: '데이터분석', label: 'AI 데이터 분석' },
+      { id: 'python', step: 4, short: '파이썬·ML', label: '파이썬 & ML/DL' },
+      { id: 'smartcar_lakehouse', step: 5, short: '심화 1', label: '심화 1: 자율주행 레이크하우스' },
+      { id: 'graphrag_mcp', step: 6, short: '심화 2', label: '심화 2: FastMCP·GraphRAG' },
+      { id: 'continual_memory', step: 7, short: '심화 3', label: '심화 3: 지속 메모리 & 모델 정렬' }
+    ];
+
+    function computeSequentialExamAccess(examId) {
+      const idx = SEQ_EXAM_META.findIndex(m => m.id === examId);
+      if (idx <= 0) return { unlocked: true, prevLabel: '', completed: Boolean(window.DMDGScoreLock && window.DMDGScoreLock.getVerifiedRecord(examId)) };
+      const selfRec = window.DMDGScoreLock ? window.DMDGScoreLock.getVerifiedRecord(examId) : null;
+      if (selfRec) return { unlocked: true, prevLabel: '', completed: true };
+      for (let i = 0; i < idx; i++) {
+        const prev = SEQ_EXAM_META[i];
+        const prevRec = window.DMDGScoreLock ? window.DMDGScoreLock.getVerifiedRecord(prev.id) : null;
+        if (!prevRec) {
+          return { unlocked: false, prevLabel: prev.label, completed: false };
+        }
+      }
+      return { unlocked: true, prevLabel: '', completed: false };
+    }
+
+    function showSequentialLockedAlert(prevLabel) {
+      const msg = `순차 응시 안내: 먼저 [${prevLabel}] 시험을 응시하고 본인 이름으로 저장한 뒤, 상단 [🔍 7대 공인 시험 성적 조회 · 단계 해금] 버튼으로 완료 상태를 반영해 주세요.`;
+      const box = document.getElementById('sequentialAlertMsg');
+      if (box) {
+        box.style.display = 'block';
+        box.textContent = '🔒 ' + msg;
+      }
+      alert(msg);
+    }
+
+    function syncSequentialExamUI() {
+      if (!window.DMDGScoreLock) return;
+      const stepper = document.getElementById('sequentialExamStepper');
+      let stepperHtml = '';
+      let firstOpenStepAssigned = false;
+
+      SEQ_EXAM_META.forEach((meta) => {
+        const rec = window.DMDGScoreLock.getVerifiedRecord(meta.id);
+        const access = computeSequentialExamAccess(meta.id);
+        const isDone = Boolean(rec);
+        const isCurrent = !isDone && access.unlocked && !firstOpenStepAssigned;
+        if (isCurrent) firstOpenStepAssigned = true;
+
+        const stateCls = isDone ? 'done' : (access.unlocked ? 'current' : 'locked');
+        stepperHtml += `<div class="seq-step-pill ${stateCls}"><strong>STEP ${meta.step}</strong>${isDone ? '✅ ' : (access.unlocked ? '▶ ' : '🔒 ')}${meta.short}${isDone ? `<br><span style="font-size:10px;opacity:0.9;">${rec.score}점</span>` : ''}</div>`;
+
+        const card = document.querySelector(`.exam-mini-card[data-exam-id="${meta.id}"]`);
+        if (card) {
+          card.classList.remove('seq-done', 'seq-current', 'seq-locked');
+          card.classList.add(isDone ? 'seq-done' : (access.unlocked ? 'seq-current' : 'seq-locked'));
+        }
+        const tag = document.getElementById(`step_tag_${meta.id}`);
+        if (tag) {
+          tag.className = `exam-step-tag ${stateCls}`;
+          tag.textContent = isDone
+            ? `STEP ${meta.step} · 완료 (${rec.score}점)`
+            : (access.unlocked ? `STEP ${meta.step} · 지금 응시 가능` : `STEP ${meta.step} · 이전 단계 완료 후 열림`);
+        }
+        const btn = document.querySelector(`.seq-exam-btn[data-exam-id="${meta.id}"]`);
+        if (btn) {
+          const baseUrl = btn.getAttribute('data-base-url') || btn.getAttribute('href');
+          if (access.unlocked) {
+            btn.classList.remove('seq-locked-btn');
+            btn.setAttribute('href', baseUrl);
+            btn.textContent = isDone ? `STEP ${meta.step} 다시 응시하기 ➔` : `STEP ${meta.step} 응시하기 ➔`;
+            btn.onclick = function (e) {
+              const nameVal = String(document.getElementById('candidateLookupName')?.value || '').trim();
+              if (nameVal) {
+                const sep = baseUrl.includes('?') ? '&' : '?';
+                btn.setAttribute('href', baseUrl + sep + 'student=' + encodeURIComponent(nameVal));
+              } else {
+                btn.setAttribute('href', baseUrl);
+              }
+            };
+          } else {
+            btn.classList.add('seq-locked-btn');
+            btn.setAttribute('href', '#');
+            btn.textContent = `🔒 STEP ${meta.step - 1} 완료 후 응시`;
+            btn.onclick = function (e) {
+              e.preventDefault();
+              showSequentialLockedAlert(access.prevLabel);
+            };
+          }
+        }
+      });
+
+      if (stepper) stepper.innerHTML = stepperHtml;
+      const alertBox = document.getElementById('sequentialAlertMsg');
+      if (alertBox && window.DMDGScoreLock.getVerifiedCount() >= 7) {
+        alertBox.style.display = 'block';
+        alertBox.style.borderColor = 'rgba(16, 185, 129, 0.55)';
+        alertBox.style.background = 'rgba(16, 185, 129, 0.14)';
+        alertBox.style.color = '#6ee7b7';
+        alertBox.textContent = '🎉 7대 공인 시험을 모두 완료했습니다! 아래 버튼으로 공인 직무 추천 성적표를 산출해 주세요.';
+      }
+    }
+
+    let _lastAutoSyncMs = 0;
+    window.addEventListener('focus', () => {
+      const now = Date.now();
+      if (now - _lastAutoSyncMs < 5000) return;
+      const view = document.getElementById('officialExamView');
+      const nameVal = String(document.getElementById('candidateLookupName')?.value || '').trim();
+      if (!view || view.style.display === 'none' || !nameVal || !window.DMDGScoreLock) return;
+      _lastAutoSyncMs = now;
+      window.DMDGScoreLock.lookupFirestoreScoresByName(nameVal).then((res) => {
+        syncLockedScoreInputs();
+        const statusEl = document.getElementById('lookupStatusMsg');
+        if (statusEl && res && res.matchedCount > 0) {
+          const summary = res.matchedDetails.map(d => `${d.label}: ${d.score}점`).join(' / ');
+          statusEl.style.color = '#34d399';
+          statusEl.innerText = `✅ [${nameVal}] 님 공인 성적 ${res.matchedCount}건 자동 동기화 (${summary})`;
+        }
+      }).catch(() => {});
+    });
 
     function showTamperAlert(msg) {
       const banner = document.getElementById('tamperAlertBanner');
@@ -1875,8 +2114,9 @@
       window.location.href = targetUrl;
     }
 
-    function executeFullAnalysis(userScores, reportKind = 'self') {
-      __acesLastReportKind = reportKind || 'self';
+    function executeFullAnalysis(userScores, reportKind = 'self', options = {}) {
+      __acesLastReportKind = reportKind || _currentReportKind || 'self';
+      _currentReportKind = __acesLastReportKind;
       const [math, coding, data, genai, biz, arch] = userScores;
 
       // 1. Update KPI Boxes
@@ -2081,6 +2321,135 @@
       document.getElementById('officialExamView').style.display = 'none';
       document.getElementById('resultSection').style.display = 'block';
       window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      // 9. Track report state & optionally prompt to save under student name
+      const avgScore = Math.round(uMean * 10) / 10;
+      const modeLbl = document.getElementById('reportModeBadge')?.innerText || '';
+      const opts = options || {};
+      _currentAcesReportState = {
+        reportType: _currentReportKind,
+        modeLabel: modeLbl,
+        scores6: userScores.slice(),
+        score100: avgScore,
+        topJobName: top1.name,
+        topJobProb: scores[0].prob,
+        saved: Boolean(opts.alreadySaved),
+        studentName: opts.studentName || String(document.getElementById('candidateLookupName')?.value || '').trim()
+      };
+
+      if (_currentReportKind === 'sample') {
+        const sb = document.getElementById('acesSaveStatusBanner');
+        if (sb) sb.style.display = 'none';
+      } else if (opts.alreadySaved) {
+        updateAcesSaveBanner(true, _currentAcesReportState.studentName, true);
+      } else {
+        updateAcesSaveBanner(false, _currentAcesReportState.studentName, false);
+        if (!opts.skipSavePrompt) {
+          openAcesSaveModal();
+        }
+      }
+    }
+
+    function updateAcesSaveBanner(isSaved, studentName, savedToCloud) {
+      const sb = document.getElementById('acesSaveStatusBanner');
+      if (!sb) return;
+      sb.style.display = 'flex';
+      if (isSaved) {
+        const note = savedToCloud === false ? ' (브라우저 저장 · 네트워크 확인 필요)' : '';
+        sb.style.background = 'rgba(16, 185, 129, 0.14)';
+        sb.style.border = '1px solid rgba(16, 185, 129, 0.5)';
+        sb.style.color = '#a7f3d0';
+        sb.innerHTML = `<span>✅ <strong>${(studentName || '응시자').replace(/</g, '&lt;')}</strong> 님 이름으로 A.C.E.S 진단 리포트가 저장되었습니다. 추후 상단 [저장된 내 A.C.E.S 결과 조회]에서 다시 열 수 있습니다.${note}</span>`;
+      } else {
+        sb.style.background = 'rgba(245, 158, 11, 0.14)';
+        sb.style.border = '1px solid rgba(245, 158, 11, 0.55)';
+        sb.style.color = '#fde68a';
+        sb.innerHTML = `<span>⚠️ 현재 A.C.E.S 진단 결과는 <strong>저장되지 않았습니다.</strong> 추후 본인 이름으로 확인하려면 저장해 주세요.</span>
+          <button type="button" onclick="openAcesSaveModal()" style="background:#f59e0b;color:#0f172a;border:none;padding:7px 14px;border-radius:8px;font-weight:900;font-size:12px;cursor:pointer;">💾 지금 본인 이름으로 저장하기</button>`;
+      }
+    }
+
+    function openAcesSaveModal() {
+      if (!_currentAcesReportState || _currentReportKind === 'sample') return;
+      const modal = document.getElementById('acesSaveModal');
+      if (!modal) return;
+      const sum = document.getElementById('acesSaveSummary');
+      if (sum) {
+        sum.innerHTML = `<div style="font-size:11.5px;color:#94a3b8;margin-bottom:4px;">${(_currentAcesReportState.modeLabel || '').replace(/</g, '&lt;')}</div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;">
+            <strong style="font-size:20px;color:#38bdf8;">종합 평균 ${_currentAcesReportState.score100}점</strong>
+            <span style="font-size:12px;color:#34d399;font-weight:800;">1순위: ${(_currentAcesReportState.topJobName || '').replace(/</g, '&lt;')} (${_currentAcesReportState.topJobProb}%)</span>
+          </div>`;
+      }
+      const inp = document.getElementById('acesSaveStudentName');
+      if (inp) inp.value = _currentAcesReportState.studentName || '';
+      const err = document.getElementById('acesSaveErrorMsg');
+      if (err) { err.style.display = 'none'; err.textContent = ''; }
+      modal.classList.add('open');
+      setTimeout(() => { if (inp) inp.focus(); }, 60);
+    }
+
+    async function confirmSaveAcesReport() {
+      if (!_currentAcesReportState || !window.DMDGScoreLock) return;
+      const inp = document.getElementById('acesSaveStudentName');
+      const err = document.getElementById('acesSaveErrorMsg');
+      const btn = document.getElementById('btnConfirmAcesSave');
+      const cleanName = String(inp?.value || '').trim();
+      if (!cleanName) {
+        if (err) { err.style.display = 'block'; err.textContent = '추후 조회를 위해 저장할 본인 성명을 입력해 주세요.'; }
+        if (inp) inp.focus();
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = '저장 중...'; }
+      try {
+        const res = await window.DMDGScoreLock.saveAcesDiagnosisReport(cleanName, _currentAcesReportState);
+        _currentAcesReportState.studentName = cleanName;
+        _currentAcesReportState.saved = true;
+        updateAcesSaveBanner(true, cleanName, res.savedToCloud);
+        document.getElementById('acesSaveModal')?.classList.remove('open');
+        const lookupInp = document.getElementById('acesReportLookupName');
+        if (lookupInp) lookupInp.value = cleanName;
+      } catch (e) {
+        if (err) { err.style.display = 'block'; err.textContent = '저장 오류: ' + (e && e.message ? e.message : e); }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '💾 본인 이름으로 저장하기'; }
+      }
+    }
+
+    function skipSaveAcesReport() {
+      document.getElementById('acesSaveModal')?.classList.remove('open');
+      if (_currentAcesReportState) {
+        _currentAcesReportState.saved = false;
+        updateAcesSaveBanner(false, _currentAcesReportState.studentName, false);
+      }
+    }
+
+    async function lookupSavedAcesReport() {
+      const inp = document.getElementById('acesReportLookupName');
+      const st = document.getElementById('acesReportLookupStatus');
+      const cleanName = String(inp?.value || '').trim();
+      if (!cleanName) {
+        alert('조회할 본인 성명을 입력해 주세요.');
+        if (inp) inp.focus();
+        return;
+      }
+      if (!window.DMDGScoreLock) return;
+      if (st) { st.style.display = 'block'; st.style.color = '#38bdf8'; st.textContent = '🔄 저장된 A.C.E.S 진단 리포트를 조회하는 중입니다...'; }
+      try {
+        const res = await window.DMDGScoreLock.lookupAcesDiagnosisByName(cleanName);
+        if (!res.found || !res.record) {
+          if (st) { st.style.color = '#fbbf24'; st.textContent = `ℹ️ [${cleanName}] 님 이름으로 저장된 A.C.E.S 리포트가 없습니다.`; }
+          return;
+        }
+        const rec = res.record;
+        const dt = rec.submittedAt ? new Date(rec.submittedAt).toLocaleString('ko-KR') : '';
+        if (st) { st.style.color = '#34d399'; st.textContent = `✅ [${rec.studentName}] 님 최근 리포트 불러옴 (${dt} · 총 ${res.history.length}건 저장)`; }
+        setReportTypeBadge(rec.reportType === 'official' ? 'official' : 'self');
+        document.getElementById('reportModeBadge').innerText = (rec.modeLabel || '저장된 진단 리포트') + ` · [${rec.studentName}] 저장본`;
+        executeFullAnalysis(rec.scores6 || [0,0,0,0,0,0], rec.reportType === 'official' ? 'official' : 'self', { skipSavePrompt: true, alreadySaved: true, studentName: rec.studentName });
+      } catch (e) {
+        if (st) { st.style.color = '#f87171'; st.textContent = '⚠️ 조회 오류: ' + (e && e.message ? e.message : e); }
+      }
     }
 
     // ── Render Radar Chart ──
@@ -2197,6 +2566,29 @@
       html2pdf().set(opt).from(element).save();
     }
   </script>
+
+  <!-- A.C.E.S Diagnosis Save Confirmation Modal -->
+  <div id="acesSaveModal" class="aces-modal-overlay">
+    <div class="aces-modal-card">
+      <div style="margin-bottom:12px;">
+        <span style="display:inline-block;padding:2px 9px;border-radius:9999px;font-size:11px;font-weight:800;background:rgba(56,189,248,0.16);color:#38bdf8;border:1px solid rgba(56,189,248,0.4);margin-bottom:6px;">진단 산출 완료</span>
+        <h3 style="font-size:18px;font-weight:900;margin:0;">💾 본인 이름으로 결과를 저장할까요?</h3>
+      </div>
+      <div id="acesSaveSummary" style="background:#020617;border:1px solid #1e293b;border-radius:10px;padding:12px 14px;margin-bottom:12px;"></div>
+      <p style="font-size:12.5px;color:#cbd5e1;line-height:1.55;margin:0 0 12px;">
+        본인 이름으로 저장하시면 추후 <strong>저장된 내 A.C.E.S 결과 조회</strong>에서 점수와 직무 추천 결과를 다시 확인할 수 있습니다. 저장하지 않아도 이번 화면에서 바로 확인 가능합니다.
+      </p>
+      <div style="margin-bottom:14px;">
+        <label for="acesSaveStudentName" style="display:block;font-size:12px;font-weight:700;color:#cbd5e1;margin-bottom:5px;">저장할 본인 성명</label>
+        <input type="text" id="acesSaveStudentName" maxlength="30" placeholder="본인 이름을 입력하세요 (예: 홍길동)" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmSaveAcesReport();}" style="width:100%;background:#020617;border:1px solid #334155;color:#f8fafc;border-radius:10px;padding:10px 12px;font-size:13.5px;outline:none;">
+        <div id="acesSaveErrorMsg" style="display:none;margin-top:6px;font-size:12px;color:#fb7185;"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button type="button" id="btnConfirmAcesSave" onclick="confirmSaveAcesReport()" style="width:100%;padding:12px;border:none;border-radius:10px;background:linear-gradient(135deg,#38bdf8,#10b981);color:#0f172a;font-size:13.5px;font-weight:900;cursor:pointer;">💾 본인 이름으로 저장하기</button>
+        <button type="button" onclick="skipSaveAcesReport()" style="width:100%;padding:10px;border:1px solid #334155;border-radius:10px;background:#1e293b;color:#cbd5e1;font-size:12.5px;font-weight:700;cursor:pointer;">저장하지 않고 결과만 보기</button>
+      </div>
+    </div>
+  </div>
   <script src="js/dmdg_security.js"></script>
   <script src="js/dmdg_paywall_notice.js"></script>
 <script src="https://dmdg-live.com/assets/dmdg_common.js" defer></script>

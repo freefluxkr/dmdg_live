@@ -8,7 +8,17 @@
   'use strict';
 
   const STORAGE_KEY = 'dmdg_aces_verified_scores_v1';
+  const REPORTS_STORAGE_KEY = 'dmdg_aces_saved_reports_v1';
   const SIG_SALT = 'DMDG::ACES::LOCK::2026::INTEGRITY';
+  const EXAM_ORDER = [
+    'sql',
+    'math',
+    'data',
+    'python',
+    'smartcar_lakehouse',
+    'graphrag_mcp',
+    'continual_memory'
+  ];
 
   const EXAM_CONFIG = {
     sql: {
@@ -372,10 +382,241 @@
     } catch (_) {}
   }
 
+  /**
+   * 심화 시험 완료 시 호출 — Firestore 저장을 실제로 await하고 클라우드 저장 여부를 반환
+   */
+  async function saveOfficialExamScoreAsync(examId, score100, studentName) {
+    hydrateFromStorage();
+    const ts = Date.now();
+    const cleanName = String(studentName || '응시자').trim() || '응시자';
+    const rec = _setVerifiedRecord(examId, score100, ts, cleanName, 'official_exam');
+    if (!rec) return { signedQuery: '', record: null, savedToCloud: false };
+    let savedToCloud = false;
+    try {
+      const db = _getFirestore();
+      if (db && EXAM_CONFIG[examId] && EXAM_CONFIG[examId].collection) {
+        const docId = `ADV-${examId}-${ts}-${Math.random().toString(36).slice(2, 7)}`;
+        await db.collection(EXAM_CONFIG[examId].collection).doc(docId).set({
+          id: docId,
+          examId: rec.examId,
+          studentName: rec.studentName,
+          score100: rec.score,
+          ts: rec.ts,
+          submittedAt: new Date(rec.ts).toISOString(),
+          sig: rec.sig
+        });
+        savedToCloud = true;
+      }
+    } catch (_) {}
+    const params = new URLSearchParams();
+    params.set('exam', rec.examId);
+    params.set('score', String(rec.score));
+    params.set('ts', String(rec.ts));
+    params.set('name', rec.studentName);
+    params.set('sig', rec.sig);
+    return {
+      signedQuery: params.toString(),
+      record: rec,
+      savedToCloud: savedToCloud
+    };
+  }
+
+  /**
+   * 심화 시험: 추후 본인 이름으로 저장된 성적 조회 (dmdg_advanced_exam_submissions)
+   */
+  async function lookupAdvancedExamByName(examId, studentName) {
+    const cleanName = String(studentName || '').trim();
+    if (!cleanName) {
+      throw new Error('응시자 성명을 입력해 주세요.');
+    }
+    const normQueryName = cleanName.replace(/\s+/g, '').toLowerCase();
+    const history = [];
+
+    const db = _getFirestore();
+    if (db) {
+      try {
+        let snap = null;
+        try {
+          snap = await db.collection('dmdg_advanced_exam_submissions').orderBy('submittedAt', 'desc').limit(300).get();
+        } catch (_) {
+          snap = await db.collection('dmdg_advanced_exam_submissions').limit(300).get();
+        }
+        if (snap && !snap.empty) {
+          snap.docs.forEach(function (doc) {
+            const d = doc.data();
+            if (!d || d.examId !== examId) return;
+            const recName = String(d.studentName || '').trim();
+            if (recName.replace(/\s+/g, '').toLowerCase() !== normQueryName) return;
+            const sc = _normalizeScore(d.score100);
+            if (sc === null) return;
+            const recTs = d.submittedAt ? new Date(d.submittedAt).getTime() : (Number(d.ts) || Date.now());
+            history.push({
+              id: d.id || doc.id,
+              examId: d.examId,
+              studentName: recName,
+              score100: sc,
+              ts: Number.isFinite(recTs) ? recTs : Date.now(),
+              submittedAt: d.submittedAt || new Date(recTs || Date.now()).toISOString(),
+              sig: d.sig || computeExamSig(examId, sc, recTs || Date.now(), recName, 'official_exam')
+            });
+          });
+        }
+      } catch (_) {}
+    }
+
+    // 로컬 검증 저장소 병합
+    hydrateFromStorage();
+    const localRec = _verifiedState[examId];
+    if (localRec && String(localRec.studentName || '').replace(/\s+/g, '').toLowerCase() === normQueryName) {
+      const exists = history.some(function (h) {
+        return Math.abs(h.ts - localRec.ts) < 2000 && h.score100 === localRec.score;
+      });
+      if (!exists) {
+        history.push({
+          id: 'LOCAL-' + examId + '-' + localRec.ts,
+          examId: localRec.examId,
+          studentName: localRec.studentName,
+          score100: localRec.score,
+          ts: localRec.ts,
+          submittedAt: new Date(localRec.ts).toISOString(),
+          sig: localRec.sig
+        });
+      }
+    }
+
+    history.sort(function (a, b) { return b.ts - a.ts; });
+    const latest = history.length > 0 ? history[0] : null;
+    if (latest) {
+      _setVerifiedRecord(examId, latest.score100, latest.ts, latest.studentName, 'firestore');
+    }
+    return {
+      found: Boolean(latest),
+      record: latest,
+      history: history
+    };
+  }
+
+  function _readLocalReports() {
+    try {
+      const raw = global.localStorage.getItem(REPORTS_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function _writeLocalReports(list) {
+    try {
+      global.localStorage.setItem(REPORTS_STORAGE_KEY, JSON.stringify(list.slice(0, 100)));
+    } catch (_) {}
+  }
+
+  /**
+   * A.C.E.S 진단 리포트 저장 (exam_results 컬렉션 — firestore.rules 허용 규칙 준수)
+   */
+  async function saveAcesDiagnosisReport(studentName, payload) {
+    const cleanName = String(studentName || '').trim();
+    if (!cleanName) {
+      throw new Error('저장할 본인 성명을 입력해 주세요.');
+    }
+    const ts = Date.now();
+    const rawScore = Number(payload && payload.score100);
+    const clampedScore = Number.isFinite(rawScore) ? Math.max(0, Math.min(100, Math.round(rawScore * 10) / 10)) : 0;
+    const docId = `ACES-${ts}-${Math.random().toString(36).slice(2, 7)}`;
+    const record = {
+      id: docId,
+      examId: 'aces_report',
+      studentName: cleanName,
+      score100: clampedScore,
+      modeLabel: String((payload && payload.modeLabel) || ''),
+      reportType: String((payload && payload.reportType) || 'self'),
+      scores6: Array.isArray(payload && payload.scores6) ? payload.scores6.map(function (v) { return Math.max(0, Math.min(100, Math.round(Number(v) || 0))); }) : [0, 0, 0, 0, 0, 0],
+      topJobName: String((payload && payload.topJobName) || ''),
+      topJobProb: Number((payload && payload.topJobProb) || 0),
+      submittedAt: new Date(ts).toISOString(),
+      ts: ts
+    };
+
+    const localList = _readLocalReports();
+    localList.unshift(record);
+    _writeLocalReports(localList);
+
+    let savedToCloud = false;
+    const db = _getFirestore();
+    if (db) {
+      try {
+        await db.collection('exam_results').doc(docId).set(record);
+        savedToCloud = true;
+      } catch (_) {}
+    }
+
+    return {
+      record: record,
+      savedToCloud: savedToCloud
+    };
+  }
+
+  /**
+   * A.C.E.S 진단 리포트 본인 이름 조회 (exam_results 컬렉션 + localStorage 병합)
+   */
+  async function lookupAcesDiagnosisByName(studentName) {
+    const cleanName = String(studentName || '').trim();
+    if (!cleanName) {
+      throw new Error('조회할 본인 성명을 입력해 주세요.');
+    }
+    const normQueryName = cleanName.replace(/\s+/g, '').toLowerCase();
+    const mapById = new Map();
+
+    _readLocalReports().forEach(function (item) {
+      if (!item || item.examId !== 'aces_report') return;
+      if (String(item.studentName || '').replace(/\s+/g, '').toLowerCase() !== normQueryName) return;
+      mapById.set(item.id, item);
+    });
+
+    const db = _getFirestore();
+    if (db) {
+      try {
+        let snap = null;
+        try {
+          snap = await db.collection('exam_results').orderBy('submittedAt', 'desc').limit(300).get();
+        } catch (_) {
+          snap = await db.collection('exam_results').limit(300).get();
+        }
+        if (snap && !snap.empty) {
+          snap.docs.forEach(function (doc) {
+            const d = doc.data();
+            if (!d || d.examId !== 'aces_report') return;
+            if (String(d.studentName || '').replace(/\s+/g, '').toLowerCase() !== normQueryName) return;
+            const id = d.id || doc.id;
+            mapById.set(id, Object.assign({}, d, { id: id }));
+          });
+        }
+      } catch (_) {}
+    }
+
+    const history = Array.from(mapById.values()).sort(function (a, b) {
+      const tb = Number(b.ts) || new Date(b.submittedAt || 0).getTime() || 0;
+      const ta = Number(a.ts) || new Date(a.submittedAt || 0).getTime() || 0;
+      return tb - ta;
+    });
+
+    return {
+      found: history.length > 0,
+      record: history.length > 0 ? history[0] : null,
+      history: history
+    };
+  }
+
   global.DMDGScoreLock = Object.freeze({
     EXAM_CONFIG: EXAM_CONFIG,
+    EXAM_ORDER: EXAM_ORDER,
     computeExamSig: computeExamSig,
     recordOfficialExamScore: recordOfficialExamScore,
+    saveOfficialExamScoreAsync: saveOfficialExamScoreAsync,
+    lookupAdvancedExamByName: lookupAdvancedExamByName,
+    saveAcesDiagnosisReport: saveAcesDiagnosisReport,
+    lookupAcesDiagnosisByName: lookupAcesDiagnosisByName,
     verifyPortalState: verifyPortalState,
     lookupFirestoreScoresByName: lookupFirestoreScoresByName,
     getVerifiedRecord: getVerifiedRecord,
